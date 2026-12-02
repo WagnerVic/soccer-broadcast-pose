@@ -8,7 +8,8 @@ checkpoint needs the MMPose environment (``make finetuning-env`` or the Docker i
 Examples:
     python demo.py --input data/examples/test_00001.mp4
     python demo.py --input frame.jpg --output frame_pose.jpg
-    python demo.py --input match.mp4 --pose finetuned --checkpoint d_full.pth --json
+    python demo.py --input match.mp4 --pose finetuned --checkpoint d_full_rtmpose-x.pth \
+        --config configs/cenario_d.py --json
 """
 
 from __future__ import annotations

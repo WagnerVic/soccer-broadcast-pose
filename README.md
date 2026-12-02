@@ -160,7 +160,11 @@ Only the combination of transfer learning and augmentation lifts the extremities
 | Model | Init | Augmentation | PCK@0.2 | PDJ@0.5 | OKS | MPJPE-2D | Config | Weights |
 |---|---|---|---:|---:|---:|---:|---|---|
 | RTMPose-X zero-shot | COCO | — | 41.8 | 93.6 | 81.8 | 4.81 px | — | downloaded automatically by `rtmlib` |
-| **RTMPose-X D-FULL** | COCO | full | **67.5** | **96.6** | **89.8** | **3.08 px** | [`cenario_d.py`](configs/cenario_d.py) | coming soon in [Releases](https://github.com/WagnerVic/soccer-broadcast-pose/releases) |
+| **RTMPose-X D-FULL** | COCO | full | **67.3** | **96.6** | **89.9** | **3.06 px** | [`cenario_d.py`](configs/cenario_d.py) | [`d_full_rtmpose-x.pth`](https://github.com/WagnerVic/soccer-broadcast-pose/releases/download/v1.0/d_full_rtmpose-x.pth) (v1.0) |
+
+The D-FULL row gives the metrics of the released checkpoint, the run with the original seed. The
+paper reports the mean of 10 runs, PCK@0.2 67.2 ± 0.1. SHA-256 of the file:
+`bd2e5baf4339541fbda3197a879fe5470cf5fa4901f3a4d460fc019bb80b9bfe`.
 
 The other eight models of the study (A, B, C and the augmentation ladder) can be retrained with the
 commands in [Reproducing the paper](#reproducing-the-paper).
@@ -202,7 +206,7 @@ YOLO26x and RTMPose-X weights. Useful options:
 | `--json` | also save boxes and the 17 H3WB keypoints of every player per frame |
 | `--max-frames N` | process only the first N frames |
 | `--device cuda` | run on GPU (default: GPU if available, otherwise CPU) |
-| `--pose finetuned --checkpoint d_full.pth` | use a fine-tuned model (needs the MMPose environment) |
+| `--pose finetuned --checkpoint d_full_rtmpose-x.pth --config configs/cenario_d.py` | use the fine-tuned D-FULL model from the [model zoo](#model-zoo) (needs the MMPose environment) |
 
 Or from Python:
 

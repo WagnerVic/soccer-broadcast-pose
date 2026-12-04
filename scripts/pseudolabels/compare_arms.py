@@ -1,0 +1,336 @@
+#!/usr/bin/env python
+"""Compara os braços no teste: as 8 comparações com Holm, os intervalos e a fração recuperada.
+
+Lê de ``runs/<run>``:
+- ``seed_<s>/L<L>/{A,B,C}/preds_test.npz`` e ``seed_<s>/{F,F2x,Fp}/preds_test.npz``, gravados
+  pelo ``evaluate.py --save-predictions``;
+- ``seed_<s>/F/views_test.npz``, as 12 vistas do F no teste, para a moda no F.
+
+A comparação da moda nos 10 modelos do artigo vem do JSON do ``test_time_mode.py`` (``--fm-dfull``).
+
+As 8 comparações são pareadas (t bicaudal), com Holm sobre as 8:
+    B-A-L50, B-A-L150      B contra A (os orçamentos vêm de ``--budgets``, padrão 50 e 150)
+    C-B-L50, C-B-L150      C contra B
+    frac-C-L50-L150        fração recuperada do C com o L menor contra com o maior
+    Fm-F-DFULL, Fm-F       moda contra o espelhamento, nos 10 modelos do artigo e no F retreinado
+    Fp-F                   Fp contra F (ou contra o F2x, com ``--fp-reference F2x``)
+
+Uma comparação ainda sem dados entra no Holm com p = 1. Isso só aumenta os p ajustados das outras
+(é conservador), e a tabela sai marcada como provisória. O intervalo de 95% vem do bootstrap dos
+clipes de teste, sobre as médias das sementes.
+
+Uso:
+    python scripts/pseudolabels/compare_arms.py --run-dir runs/<run> \\
+        --fm-dfull runs/fm_dfull/fm_dfull.json \\
+        --out-dir docs/experiments/pseudolabels/comparacao
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
+sys.path.insert(0, str(Path(__file__).parent))
+
+from test_time_mode import load_pair
+
+from football_orient_pose.pseudolabels.density import pose_mode
+from football_orient_pose.pseudolabels.scoring import joint_hits, per_clip_mean, summarize
+from football_orient_pose.pseudolabels.stats import (
+    bootstrap_clips,
+    bootstrap_statistic,
+    holm,
+    paired_t,
+    recovered_fraction,
+)
+
+N_COMPARISONS = 8
+ALPHA = 0.05
+FULL_ARMS = ("F", "F2x", "Fp")
+COLUMNS = ["id", "comparison", "pairing", "n", "unit", "mean_diff", "t", "p",
+           "p_holm", "significant", "ci_low", "ci_high", "status"]
+
+
+@dataclass
+class ArmRun:
+    """Uma semente de um braço: métricas no teste e o PCK@0,2 por clipe."""
+
+    summary: dict[str, float]
+    clips: list[str]
+    per_clip: np.ndarray
+
+
+def score(pred: np.ndarray, gt: np.ndarray, clip_id: np.ndarray) -> ArmRun:
+    clips, per_clip = per_clip_mean(joint_hits(pred, gt), clip_id)
+    return ArmRun(summarize(pred, gt), clips, per_clip)
+
+
+def _seed_dirs(run_dir: Path) -> list[int]:
+    return sorted(int(p.name.split("_")[1]) for p in run_dir.glob("seed_*") if p.is_dir())
+
+
+def load_arm(run_dir: Path, rel: str, seeds: list[int]) -> dict[int, ArmRun]:
+    out = {}
+    for s in seeds:
+        path = run_dir / f"seed_{s}" / rel / "preds_test.npz"
+        if path.exists():
+            z = np.load(path)
+            out[s] = score(z["pred"], z["gt"], z["clip_id"])
+    return out
+
+
+def load_mode(run_dir: Path, seeds: list[int]) -> dict[int, ArmRun]:
+    """A moda das 12 vistas do F de cada semente, nos mesmos recortes da avaliação dele."""
+    out = {}
+    for s in seeds:
+        d = run_dir / f"seed_{s}" / "F"
+        if (d / "preds_test.npz").exists() and (d / "views_test.npz").exists():
+            pair = load_pair(d / "preds_test.npz", d / "views_test.npz")
+            out[s] = score(pose_mode(pair["views"]), pair["gt"], pair["clip_id"])
+    return out
+
+
+def load_all(run_dir: Path, seeds: list[int], budgets: list[int]) -> dict[str, dict[int, ArmRun]]:
+    arms = {f"{a}-L{b}": load_arm(run_dir, f"L{b}/{a}", seeds) for b in budgets
+            for a in ("A", "B", "C")}
+    arms.update({a: load_arm(run_dir, a, seeds) for a in FULL_ARMS})
+    arms["Fm"] = load_mode(run_dir, seeds)
+    _check_clips(arms)
+    return arms
+
+
+def _check_clips(arms: dict[str, dict[int, ArmRun]]) -> None:
+    ref = None
+    for name, runs in arms.items():
+        for s, r in runs.items():
+            if ref is None:
+                ref = r.clips
+            elif r.clips != ref:
+                raise ValueError(f"{name}, semente {s}: clipes de teste diferentes dos outros")
+
+
+# ── comparações ──────────────────────────────────────────────────────────────────────────────
+
+
+def _common(*arms: dict[int, ArmRun]) -> list[int]:
+    return sorted(set.intersection(*(set(a) for a in arms)))
+
+
+def _pck(arm: dict[int, ArmRun], seeds: list[int]) -> np.ndarray:
+    return np.array([arm[s].summary["pck_02"] for s in seeds])
+
+
+def _clip_mean(arm: dict[int, ArmRun], seeds: list[int]) -> np.ndarray:
+    return np.mean([arm[s].per_clip for s in seeds], axis=0)
+
+
+def _row(cid, label, pairing, unit, n, t=None, ci=None, status="ok") -> dict:
+    return {"id": cid, "comparison": label, "pairing": pairing, "n": n,
+            "unit": unit, "mean_diff": t.mean_diff if t else None, "t": t.t if t else None,
+            "p": t.p if t else None, "ci_low": ci.low if ci else None,
+            "ci_high": ci.high if ci else None, "status": status}
+
+
+def compare_pair(cid, label, x, y, same_seeds: bool = True) -> dict:
+    """``x − y`` no PCK@0,2, pareado por semente.
+
+    Com ``same_seeds``, fica ``incompleta`` se um lado tem semente que o outro ainda não tem. O Fp
+    não usa: o F pode ter sementes a mais (as de L=50 com 8 sementes).
+    """
+    seeds = _common(x, y)
+    if len(seeds) < 2:
+        return _row(cid, label, "semente", "pp", len(seeds), status="faltando")
+    t = paired_t(_pck(x, seeds), _pck(y, seeds))
+    ci = bootstrap_clips(_clip_mean(x, seeds), _clip_mean(y, seeds))
+    status = "ok" if not same_seeds or len(seeds) == len(set(x) | set(y)) else "incompleta"
+    return _row(cid, label, "semente", "pp", len(seeds), t, ci, status)
+
+
+def _fraction_gap(c5, a5, c15, a15, f):
+    return (c5 - a5) / (f - a5) - (c15 - a15) / (f - a15)
+
+
+def compare_fraction(cid, label, c50, a50, c150, a150, f) -> dict:
+    """Fração recuperada com L=50 menos a com L=150, pareada por semente."""
+    seeds = _common(c50, a50, c150, a150, f)
+    if len(seeds) < 2:
+        return _row(cid, label, "semente", "fração", len(seeds), status="faltando")
+    fr50 = recovered_fraction(_pck(c50, seeds), _pck(a50, seeds), _pck(f, seeds))
+    fr150 = recovered_fraction(_pck(c150, seeds), _pck(a150, seeds), _pck(f, seeds))
+    t = paired_t(fr50, fr150)
+    ci = bootstrap_statistic([_clip_mean(x, seeds) for x in (c50, a50, c150, a150, f)],
+                             _fraction_gap)
+    return _row(cid, label, "semente", "fração", len(seeds), t, ci)
+
+
+def from_test_time_mode(cid, label, path: Path | None) -> dict:
+    """Linha a partir do JSON do ``test_time_mode.py`` (pareado por modelo)."""
+    if path is None:
+        return _row(cid, label, "modelo", "pp", 0, status="faltando")
+    j = json.loads(Path(path).read_text())  # caminho errado dá erro, não "faltando"
+    t, ci = j["paired_t"], j["bootstrap"]
+    pairing = {"model": "modelo", "seed": "semente"}[j["pair_by"]]
+    return {**_row(cid, label, pairing, "pp", t["n"]),
+            "mean_diff": t["mean_diff"], "t": t["t"], "p": t["p"],
+            "ci_low": ci["low"], "ci_high": ci["high"]}
+
+
+def build_comparisons(arms: dict[str, dict[int, ArmRun]], fm_dfull: Path | None,
+                      fp_reference: str = "F", budgets: tuple[int, int] = (50, 150)) -> list[dict]:
+    """As 8 comparações, com Holm. ``budgets`` = (L menor, L maior)."""
+    lo, hi = budgets
+    rows = [
+        compare_pair(f"B-A-L{b}", f"B contra A, L={b}", arms[f"B-L{b}"], arms[f"A-L{b}"])
+        for b in (lo, hi)
+    ] + [
+        compare_pair(f"C-B-L{b}", f"C contra B, L={b}", arms[f"C-L{b}"], arms[f"B-L{b}"])
+        for b in (lo, hi)
+    ] + [
+        compare_fraction(f"frac-C-L{lo}-L{hi}", f"fração recuperada do C, L={lo} contra L={hi}",
+                         arms[f"C-L{lo}"], arms[f"A-L{lo}"], arms[f"C-L{hi}"],
+                         arms[f"A-L{hi}"], arms["F"]),
+        from_test_time_mode("Fm-F-DFULL", "moda contra espelhamento, 10 modelos do artigo",
+                            fm_dfull),
+        compare_pair("Fm-F", "moda contra espelhamento, F retreinado", arms["Fm"], arms["F"]),
+        compare_pair(f"Fp-{fp_reference}", f"Fp contra {fp_reference}", arms["Fp"],
+                     arms[fp_reference], same_seeds=False),
+    ]
+    apply_holm(rows)
+    return rows
+
+
+def apply_holm(rows: list[dict]) -> None:
+    """Holm sobre as 8; as que faltam entram com p = 1 e ficam sem p ajustado."""
+    if len(rows) != N_COMPARISONS:
+        raise ValueError(f"esperava {N_COMPARISONS} comparações, recebeu {len(rows)}")
+    adj = holm([1.0 if r["p"] is None else r["p"] for r in rows])
+    for r, a in zip(rows, adj):
+        r["p_holm"] = None if r["p"] is None else a
+        r["significant"] = None if r["p"] is None else bool(a < ALPHA)
+
+
+# ── descritivo ───────────────────────────────────────────────────────────────────────────────
+
+
+def arm_table(arms: dict[str, dict[int, ArmRun]]) -> list[dict]:
+    out = []
+    for name, runs in arms.items():
+        if not runs:
+            continue
+        row = {"arm": name, "n_seeds": len(runs)}
+        for k in ("pck_02", "pck_diag_01", "mpjpe_px"):
+            v = np.array([r.summary[k] for r in runs.values()])
+            row[k] = (float(v.mean()), float(v.std(ddof=1)) if len(v) > 1 else 0.0)
+        out.append(row)
+    return out
+
+
+def fraction_table(arms: dict[str, dict[int, ArmRun]], budgets: list[int]) -> list[dict]:
+    """Fração recuperada de B e C por L: média ± desvio entre sementes, sem teste."""
+    out = []
+    for b in budgets:
+        for arm in ("B", "C"):
+            x, a, f = arms[f"{arm}-L{b}"], arms[f"A-L{b}"], arms["F"]
+            seeds = _common(x, a, f)
+            if not seeds:
+                continue
+            fr = recovered_fraction(_pck(x, seeds), _pck(a, seeds), _pck(f, seeds))
+            out.append({"arm": arm, "budget": b, "n_seeds": len(seeds),
+                        "mean": float(fr.mean()),
+                        "sd": float(fr.std(ddof=1)) if len(fr) > 1 else 0.0})
+    return out
+
+
+# ── saída ────────────────────────────────────────────────────────────────────────────────────
+
+
+def _fmt(v, unit: str) -> str:
+    """Diferença com sinal; em pontos percentuais quando a unidade é pp."""
+    return "—" if v is None else f"{(100 * v if unit == 'pp' else v):+.2f}"
+
+
+def _num(v, spec: str) -> str:
+    return "—" if v is None else format(v, spec)
+
+
+def write_outputs(rows, arm_rows, frac_rows, out_dir: Path) -> list[Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths = [out_dir / f"comparisons.{ext}" for ext in ("csv", "md", "json")]
+    with open(paths[0], "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=COLUMNS)
+        w.writeheader()
+        w.writerows(rows)
+
+    provisional = any(r["status"] != "ok" for r in rows)
+    lines = ["# Comparação dos braços no teste", ""]
+    missing = ", ".join(r["id"] for r in rows if r["status"] == "faltando")
+    partial = ", ".join(r["id"] for r in rows if r["status"] == "incompleta")
+    if missing:
+        lines += [f"**Provisório:** faltam {missing}. Elas entram no Holm com p = 1, então os p "
+                  "ajustados abaixo só podem diminuir quando chegarem.", ""]
+    if partial:
+        lines += [f"**Provisório:** {partial} ainda não têm todas as sementes dos dois lados.", ""]
+    lines += ["## Braços (média ± desvio entre sementes)", "",
+              "| braço | sementes | PCK@0,2 (%) | PCK@0,1 diagonal (%) | erro (px) |",
+              "|---|---|---|---|---|"]
+    for r in arm_rows:
+        p, d, e = r["pck_02"], r["pck_diag_01"], r["mpjpe_px"]
+        lines.append(f"| {r['arm']} | {r['n_seeds']} | {100 * p[0]:.2f} ± {100 * p[1]:.2f} | "
+                     f"{100 * d[0]:.2f} ± {100 * d[1]:.2f} | {e[0]:.2f} ± {e[1]:.2f} |")
+    lines += ["", "## Fração recuperada de A até F (sem teste)", "",
+              "| braço | L | sementes | fração |", "|---|---|---|---|"]
+    for r in frac_rows:
+        lines.append(f"| {r['arm']} | {r['budget']} | {r['n_seeds']} | "
+                     f"{r['mean']:.3f} ± {r['sd']:.3f} |")
+    lines += ["", "## As 8 comparações (t pareado bicaudal, Holm sobre as 8)", "",
+              "| id | comparação | pareado por | n | Δ | IC 95% (bootstrap dos clipes) | t | p | "
+              "p Holm | significativa |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        u = r["unit"]
+        ci = (f"[{_fmt(r['ci_low'], u)}; {_fmt(r['ci_high'], u)}]"
+              if r["ci_low"] is not None else "—")
+        sig = "—" if r["significant"] is None else ("sim" if r["significant"] else "não")
+        lines.append(
+            f"| {r['id']} | {r['comparison']} | {r['pairing']} | {r['n']} | "
+            f"{_fmt(r['mean_diff'], u)} {u} | {ci} | {_num(r['t'], '.3f')} | "
+            f"{_num(r['p'], '.4g')} | {_num(r['p_holm'], '.4g')} | {sig} |")
+    lines.append("")
+    paths[1].write_text("\n".join(lines), encoding="utf-8")
+    paths[2].write_text(json.dumps({"provisional": provisional, "comparisons": rows,
+                                    "arms": arm_rows, "recovered_fraction": frac_rows},
+                                   indent=2), encoding="utf-8")
+    return paths
+
+
+def main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--run-dir", type=Path, required=True)
+    p.add_argument("--seeds", type=int, nargs="+", help="Padrão: as pastas seed_* do run")
+    p.add_argument("--budgets", type=int, nargs=2, default=[50, 150], metavar=("MENOR", "MAIOR"))
+    p.add_argument("--fm-dfull", type=Path, help="JSON do test_time_mode nos 10 D-FULL")
+    p.add_argument("--fp-reference", choices=["F", "F2x"], default="F",
+                   help="Referência do Fp: F, ou o F2x se o piloto pedir")
+    p.add_argument("--out-dir", type=Path,
+                   default=Path("docs/experiments/pseudolabels/comparacao"))
+    args = p.parse_args(argv)
+
+    seeds = args.seeds or _seed_dirs(args.run_dir)
+    arms = load_all(args.run_dir, seeds, args.budgets)
+    rows = build_comparisons(arms, args.fm_dfull, args.fp_reference, tuple(args.budgets))
+    paths = write_outputs(rows, arm_table(arms), fraction_table(arms, args.budgets),
+                          args.out_dir)
+    for path in paths:
+        print(f"→ {path}")
+    print(paths[1].read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    main()

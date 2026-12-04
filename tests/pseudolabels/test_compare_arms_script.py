@@ -1,0 +1,253 @@
+from __future__ import annotations
+
+import csv
+import importlib.util
+import json
+import shutil
+import sys
+import zlib
+from pathlib import Path
+
+import numpy as np
+import pytest
+from scipy import stats as sps
+
+from football_orient_pose.pseudolabels.stats import bootstrap_statistic, holm
+from football_orient_pose.utils.keypoint_mapping import derive_h3wb_centers
+
+ROOT = Path(__file__).parents[2]
+SEEDS = (1, 2, 3, 4, 5)
+N_CLIPS, N_FRAMES = 6, 5
+# PCK@0,2 aproximado de cada braço; cada semente soma um efeito comum a todos os braços
+QUALITY = {"L50/A": 0.50, "L50/B": 0.58, "L50/C": 0.63, "L150/A": 0.60, "L150/B": 0.64,
+           "L150/C": 0.66, "F": 0.78, "F2x": 0.80, "Fp": 0.81}
+SEED_EFFECT = {1: -0.06, 2: 0.05, 3: -0.02, 4: 0.07, 5: -0.04}
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location(
+        "compare_arms_under_test", ROOT / "scripts/pseudolabels/compare_arms.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod  # a dataclass do script procura o módulo aqui
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _gt() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(0)
+    n = N_CLIPS * N_FRAMES
+    gt = derive_h3wb_centers(rng.uniform(0, 100, (n, 17, 2)))  # derivadas coerentes, como no 3DSP
+    clip_id = np.repeat([f"{c:05d}" for c in range(1, N_CLIPS + 1)], N_FRAMES)
+    frame_idx = np.tile(np.arange(1, N_FRAMES + 1), N_CLIPS)
+    return gt, clip_id, frame_idx
+
+
+def _pred(gt: np.ndarray, quality: float, rng) -> np.ndarray:
+    miss = rng.random(gt.shape[:2]) > quality
+    return gt + rng.normal(0, 0.3, gt.shape) + np.where(miss[..., None], 300.0, 0.0)
+
+
+def _make_run(root: Path) -> Path:
+    gt, clip_id, frame_idx = _gt()
+    run = root / "run"
+    for s in SEEDS:
+        for rel, q in QUALITY.items():
+            rng = np.random.default_rng(zlib.crc32(f"{rel}/{s}".encode()))
+            d = run / f"seed_{s}" / rel
+            d.mkdir(parents=True)
+            np.savez(d / "preds_test.npz", pred=_pred(gt, q + SEED_EFFECT[s], rng), gt=gt,
+                     clip_id=clip_id, frame_idx=frame_idx, flip_test=True, checkpoint="x")
+        # vistas do F: quase todas certas, então a moda acerta mais que a referência
+        rng = np.random.default_rng(100 + s)
+        views = gt[:, None] + rng.normal(0, 0.3, (len(gt), 12, 17, 2))
+        views[:, :3] += np.where(rng.random((len(gt), 3, 17, 1)) < 0.5, 300.0, 0.0)
+        views = np.concatenate([views, np.ones((len(gt), 12, 17, 1))], -1)
+        np.savez(run / f"seed_{s}" / "F" / "views_test.npz", views=views, gt=gt,
+                 clip_id=clip_id, frame_idx=frame_idx, has_gt=True)
+    return run
+
+
+def _fm_json(path: Path, p: float = 0.012) -> Path:
+    path.write_text(json.dumps({"pair_by": "model",
+                                "paired_t": {"mean_diff": 0.004, "t": 3.1, "p": p, "n": 10},
+                                "bootstrap": {"mean_diff": 0.004, "low": 0.001, "high": 0.007,
+                                              "n_clips": 40}}))
+    return path
+
+
+@pytest.fixture(scope="module")
+def run(tmp_path_factory) -> Path:
+    return _make_run(tmp_path_factory.mktemp("arms"))
+
+
+def _pcks(arms, name):
+    return np.array([arms[name][s].summary["pck_02"] for s in SEEDS])
+
+
+def test_eight_comparisons_paired_by_seed_with_holm_over_all(run, tmp_path) -> None:
+    mod = _load()
+    arms = mod.load_all(run, list(SEEDS), [50, 150])
+    rows = mod.build_comparisons(arms, _fm_json(tmp_path / "fm.json"))
+    assert [r["id"] for r in rows] == ["B-A-L50", "B-A-L150", "C-B-L50", "C-B-L150",
+                                       "frac-C-L50-L150", "Fm-F-DFULL", "Fm-F", "Fp-F"]
+    assert all(r["status"] == "ok" for r in rows)
+    assert [r["p_holm"] for r in rows] == pytest.approx(holm([r["p"] for r in rows]))
+
+    b, a = _pcks(arms, "B-L50"), _pcks(arms, "A-L50")
+    ba = rows[0]
+    assert ba["p"] == pytest.approx(sps.ttest_rel(b, a).pvalue)
+    assert ba["mean_diff"] == pytest.approx((b - a).mean())
+    assert ba["ci_low"] < ba["mean_diff"] < ba["ci_high"] and ba["n"] == 5
+    assert rows[5]["p"] == 0.012 and rows[5]["pairing"] == "modelo"
+    pairs = {0: ("B-L50", "A-L50"), 1: ("B-L150", "A-L150"), 2: ("C-L50", "B-L50"),
+             3: ("C-L150", "B-L150"), 6: ("Fm", "F"), 7: ("Fp", "F")}
+    for i, (x, y) in pairs.items():
+        assert rows[i]["mean_diff"] == pytest.approx((_pcks(arms, x) - _pcks(arms, y)).mean())
+    assert rows[7]["comparison"] == "Fp contra F"
+
+
+def test_fraction_comparison_is_per_seed(run) -> None:
+    mod = _load()
+    arms = mod.load_all(run, list(SEEDS), [50, 150])
+    f = _pcks(arms, "F")
+    fr50 = (_pcks(arms, "C-L50") - _pcks(arms, "A-L50")) / (f - _pcks(arms, "A-L50"))
+    fr150 = (_pcks(arms, "C-L150") - _pcks(arms, "A-L150")) / (f - _pcks(arms, "A-L150"))
+    fr = mod.build_comparisons(arms, None)[4]
+    assert fr["unit"] == "fração"
+    assert fr["mean_diff"] == pytest.approx((fr50 - fr150).mean())
+    assert fr["p"] == pytest.approx(sps.ttest_rel(fr50, fr150).pvalue)
+    assert fr["ci_low"] < fr["mean_diff"] < fr["ci_high"]
+    clips = [np.mean([arms[k][s].per_clip for s in SEEDS], axis=0)
+             for k in ("C-L50", "A-L50", "C-L150", "A-L150", "F")]
+    ci = bootstrap_statistic(clips, lambda c5, a5, c15, a15, ff:
+                             (c5 - a5) / (ff - a5) - (c15 - a15) / (ff - a15))
+    assert (fr["ci_low"], fr["ci_high"]) == pytest.approx((ci.low, ci.high))
+
+
+def test_shuffling_the_seed_pairing_changes_p(run) -> None:
+    mod = _load()
+    arms = mod.load_all(run, list(SEEDS), [50, 150])
+    p = mod.build_comparisons(arms, None)[0]
+    b = arms["B-L50"]
+    arms["B-L50"] = {1: b[2], 2: b[3], 3: b[4], 4: b[5], 5: b[1]}  # mesmos valores, outros pares
+    q = mod.build_comparisons(arms, None)[0]
+    assert q["mean_diff"] == pytest.approx(p["mean_diff"])
+    assert q["p"] > 10 * p["p"]  # o efeito da semente deixa de se cancelar
+
+
+def test_mode_on_f_is_the_mode_of_the_views(run) -> None:
+    mod = _load()
+    from football_orient_pose.pseudolabels.density import pose_mode
+    from football_orient_pose.pseudolabels.scoring import summarize
+
+    arms = mod.load_all(run, list(SEEDS), [50, 150])
+    z = np.load(run / "seed_1" / "F" / "views_test.npz")
+    assert arms["Fm"][1].summary == summarize(pose_mode(z["views"]), z["gt"])
+    fm = mod.build_comparisons(arms, None)[6]
+    assert fm["mean_diff"] == pytest.approx((_pcks(arms, "Fm") - _pcks(arms, "F")).mean())
+    assert fm["mean_diff"] > 0.1
+
+
+def test_missing_comparisons_enter_holm_as_p_one(run, tmp_path) -> None:
+    mod = _load()
+    partial = tmp_path / "partial"
+    shutil.copytree(run, partial)
+    for s in SEEDS:
+        shutil.rmtree(partial / f"seed_{s}" / "Fp")
+    arms = mod.load_all(partial, list(SEEDS), [50, 150])
+    assert arms["Fp"] == {}
+    rows = mod.build_comparisons(arms, None)
+    missing = [r["id"] for r in rows if r["status"] == "faltando"]
+    assert missing == ["Fm-F-DFULL", "Fp-F"]
+    raw = [1.0 if r["p"] is None else r["p"] for r in rows]
+    present = [i for i, r in enumerate(rows) if r["p"] is not None]
+    expected = holm(raw)
+    assert [rows[i]["p_holm"] for i in present] == pytest.approx([expected[i] for i in present])
+    only_six = holm([rows[i]["p"] for i in present])
+    assert not np.allclose([rows[i]["p_holm"] for i in present], only_six)
+    paths = mod.write_outputs(rows, mod.arm_table(arms), mod.fraction_table(arms, [50, 150]),
+                              tmp_path / "out")
+    md = paths[1].read_text()
+    assert "Provisório" in md and "Fm-F-DFULL, Fp-F" in md
+    assert json.loads(paths[2].read_text())["provisional"] is True
+    with pytest.raises(ValueError):
+        mod.apply_holm(rows[:7])
+
+
+def test_fp_against_f2x_and_main_end_to_end(run, tmp_path) -> None:
+    mod = _load()
+    out = tmp_path / "out"
+    mod.main(["--run-dir", str(run), "--fm-dfull", str(_fm_json(tmp_path / "fm.json")),
+              "--fp-reference", "F2x", "--out-dir", str(out)])
+    with open(out / "comparisons.csv", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 8 and rows[-1]["id"] == "Fp-F2x"
+    assert rows[-1]["comparison"] == "Fp contra F2x"
+    arms = mod.load_all(run, list(SEEDS), [50, 150])
+    assert float(rows[-1]["mean_diff"]) == pytest.approx(
+        (_pcks(arms, "Fp") - _pcks(arms, "F2x")).mean())
+    md = (out / "comparisons.md").read_text()
+    assert "Provisório" not in md and "| Fm | 5 |" in md
+    frac = json.loads((out / "comparisons.json").read_text())["recovered_fraction"]
+    assert [(r["arm"], r["budget"]) for r in frac] == [("B", 50), ("C", 50), ("B", 150),
+                                                       ("C", 150)]
+
+
+def test_clips_must_match_across_arms(run, tmp_path) -> None:
+    mod = _load()
+    bad = tmp_path / "bad"
+    shutil.copytree(run, bad)
+    path = bad / "seed_2" / "L50" / "B" / "preds_test.npz"
+    z = dict(np.load(path))
+    z["clip_id"] = z["clip_id"][::-1]
+    np.savez(path, **z)
+    with pytest.raises(ValueError, match="clipes"):
+        mod.load_all(bad, list(SEEDS), [50, 150])
+
+
+def test_significance_uses_the_holm_adjusted_p() -> None:
+    mod = _load()
+    rows = [{"p": p} for p in (0.001, 0.01, 0.02, 0.03, 0.04, 0.2, None, None)]
+    mod.apply_holm(rows)
+    assert [r["significant"] for r in rows] == [True, False, False, False, False, False, None,
+                                                None]
+    assert rows[1]["p_holm"] == pytest.approx(0.07)
+
+
+def test_one_sided_seeds_make_the_row_incomplete(run, tmp_path) -> None:
+    mod = _load()
+    arms = mod.load_all(run, list(SEEDS), [50, 150])
+    del arms["A-L50"][5]  # B tem a semente 5; A ainda não
+    rows = mod.build_comparisons(arms, None)
+    ba = rows[0]
+    assert ba["status"] == "incompleta" and ba["n"] == 4 and ba["p"] is not None
+    assert rows[1]["status"] == "ok"
+    paths = mod.write_outputs(rows, mod.arm_table(arms), mod.fraction_table(arms, [50, 150]),
+                              tmp_path / "out")
+    assert "B-A-L50 ainda não têm todas as sementes" in paths[1].read_text()
+    # o F pode ter sementes que o Fp não tem (8 sementes em L=50): não conta como incompleta
+    del arms["Fp"][5]
+    fp = mod.build_comparisons(arms, None)[7]
+    assert fp["status"] == "ok" and fp["n"] == 4
+
+
+def test_wrong_fm_dfull_path_is_an_error(run, tmp_path) -> None:
+    mod = _load()
+    arms = mod.load_all(run, list(SEEDS), [50, 150])
+    with pytest.raises(FileNotFoundError):
+        mod.build_comparisons(arms, tmp_path / "nao_existe.json")
+
+
+def test_budgets_come_from_the_argument(run, tmp_path) -> None:
+    mod = _load()
+    moved = tmp_path / "moved"
+    shutil.copytree(run, moved)
+    for s in SEEDS:  # os mesmos braços, agora como L=20 e L=50
+        (moved / f"seed_{s}" / "L50").rename(moved / f"seed_{s}" / "L20")
+        (moved / f"seed_{s}" / "L150").rename(moved / f"seed_{s}" / "L50")
+    arms = mod.load_all(moved, list(SEEDS), [20, 50])
+    rows = mod.build_comparisons(arms, None, budgets=(20, 50))
+    assert [r["id"] for r in rows[:5]] == ["B-A-L20", "B-A-L50", "C-B-L20", "C-B-L50",
+                                           "frac-C-L20-L50"]
+    ref = mod.build_comparisons(mod.load_all(run, list(SEEDS), [50, 150]), None)
+    assert [r["mean_diff"] for r in rows[:5]] == pytest.approx([r["mean_diff"] for r in ref[:5]])

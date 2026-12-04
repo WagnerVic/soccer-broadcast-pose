@@ -181,6 +181,13 @@ COCO_DISCARDED_IDS: list[int] = [1, 2, 3, 4]  # left/right eye/ear
 # Keypoints H3WB que são calculados (não existem no COCO)
 H3WB_COMPUTED_IDS: list[int] = [0, 7, 8, 9]  # center_hips, center_body, center_shoulder, neck
 
+# Keypoints H3WB previstos pelo modelo fine-tunado (os 13 restantes).
+H3WB_PREDICTED_IDS: list[int] = [i for i in range(17) if i not in H3WB_COMPUTED_IDS]
+
+# Espelhamento horizontal: H3WB_FLIP_INDICES[i] = j, o joint i da imagem espelhada é o joint j
+# da original. É uma involução (aplicar duas vezes devolve a ordem original).
+H3WB_FLIP_INDICES: list[int] = [0, 4, 5, 6, 1, 2, 3, 7, 8, 9, 10, 14, 15, 16, 11, 12, 13]
+
 
 def derive_h3wb_centers(keypoints: np.ndarray) -> np.ndarray:
     """Preenche os 4 keypoints derivados H3WB (IDs 0,7,8,9) como médias dos

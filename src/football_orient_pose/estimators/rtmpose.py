@@ -194,6 +194,9 @@ class RTMPoseFinetunedEstimator:
         Path para o config MMPose do cenário treinado.
     device : str
         ``"cuda"`` ou ``"cpu"``.
+    flip_test : bool | None
+        ``None`` mantém o teste com espelhamento do config; ``False`` faz uma passada simples por
+        imagem. Só o ``test_cfg`` do modelo carregado vale aqui: mudar ``model.cfg`` não tem efeito.
     """
 
     def __init__(
@@ -201,6 +204,7 @@ class RTMPoseFinetunedEstimator:
         checkpoint_path: str,
         config_path: str,
         device: str = "cuda",
+        flip_test: bool | None = None,
     ) -> None:
         try:
             from mmpose.apis import init_model
@@ -212,7 +216,15 @@ class RTMPoseFinetunedEstimator:
 
         self._model = init_model(config_path, checkpoint_path, device=device)
         self._model.eval()
+        if flip_test is not None:
+            self._model.test_cfg["flip_test"] = flip_test
         self._checkpoint_path = checkpoint_path
+        self._pipeline = None
+
+    @property
+    def flip_test(self) -> bool:
+        """Se a predição combina a imagem com a espelhada."""
+        return bool(self._model.test_cfg.get("flip_test", False))
 
     @property
     def name(self) -> str:
@@ -266,3 +278,46 @@ class RTMPoseFinetunedEstimator:
         if not images:
             return np.empty((0, 17, 3), dtype=np.float32)
         return np.stack([self.predict(img) for img in images])
+
+    def predict_many(self, images: list[np.ndarray], batch_size: int = 64) -> np.ndarray:
+        """Como :meth:`predict`, mas em lotes na GPU, cada imagem com a caixa da imagem inteira.
+
+        Repete o que ``inference_topdown`` faz para uma imagem com várias caixas, agora com várias
+        imagens por lote.
+
+        Returns
+        -------
+        np.ndarray
+            Array ``(N, 17, 3)`` com x, y no espaço de cada imagem e a confiança.
+        """
+        if not images:
+            return np.empty((0, 17, 3), dtype=np.float32)
+        import torch
+        from mmengine.dataset import Compose, pseudo_collate
+        from mmengine.registry import init_default_scope
+
+        scope = self._model.cfg.get("default_scope", "mmpose")
+        if scope is not None:
+            init_default_scope(scope)
+        if self._pipeline is None:
+            self._pipeline = Compose(self._model.cfg.test_dataloader.dataset.pipeline)
+
+        out = []
+        for start in range(0, len(images), batch_size):
+            data_list = []
+            for img in images[start:start + batch_size]:
+                h, w = img.shape[:2]
+                info = dict(
+                    img=img,
+                    bbox=np.array([[0.0, 0.0, float(w), float(h)]], dtype=np.float32),
+                    bbox_score=np.ones(1, dtype=np.float32),
+                )
+                info.update(self._model.dataset_meta)
+                data_list.append(self._pipeline(info))
+            with torch.no_grad():
+                results = self._model.test_step(pseudo_collate(data_list))
+            for r in results:
+                kps = np.asarray(r.pred_instances.keypoints[0], dtype=np.float32)
+                scores = np.asarray(r.pred_instances.keypoint_scores[0], dtype=np.float32)
+                out.append(np.column_stack([kps, scores]))
+        return np.stack(out).astype(np.float32)

@@ -18,7 +18,8 @@ INPUT   ?= data/examples/test_00001.mp4
 .PHONY: setup clean-data help demo test lint \
         finetuning-env finetuning-checkpoint finetuning-smoke \
         train-a train-b train-c train-d evaluate \
-        docker-build docker-save docker-train docker-seeds monitor \
+        docker-build docker-save docker-train docker-seeds docker-run docker-pseudolabels \
+        monitor \
         docker-eval-detector docker-eval-cascade docker-detectors-table \
         docker-pipeline-finetuned \
         pose-all-brazil docker-pose-all-brazil gifs
@@ -138,6 +139,28 @@ docker-seeds:
 		-v $(CURDIR)/configs:/workspace/configs:ro \
 		$(IMAGE):latest bash scripts/training/run_seeds.sh
 
+## Any command in the GPU container: code and data/ read-only, runs/ writable
+## e.g. make docker-run CMD="python scripts/pseudolabels/check_mmpose_contract.py"
+## CMD goes inside single quotes: use double quotes in it. Files in runs/ go back to your user.
+docker-run:
+	@test -n "$(CMD)" || (echo 'use: make docker-run CMD="python ..."' && exit 2)
+	@mkdir -p $(RUNS_HOST)
+	@docker run --rm $(GPU_ARGS) --shm-size=16g \
+		-e GIT_COMMIT=$(shell git rev-parse --short HEAD) \
+		-e HOST_UID=$$(id -u) -e HOST_GID=$$(id -g) \
+		-v $(DATA_HOST):/workspace/data:ro \
+		-v $(RUNS_HOST):/workspace/runs \
+		-v $(CURDIR)/src:/workspace/src:ro \
+		-v $(CURDIR)/scripts:/workspace/scripts:ro \
+		-v $(CURDIR)/configs:/workspace/configs:ro \
+		$(IMAGE):latest bash -c '$(CMD); rc=$$?; chown -R $$HOST_UID:$$HOST_GID runs; exit $$rc'
+
+## Pseudo-label arms (GPU container, inside tmux), results in $(RUNS_HOST)/<run-name>/
+## e.g. make docker-pseudolabels ARGS="--run-name 20261210_pseudolabels --arms A F --seeds 1 2 3 4 5"
+## Add --resume to continue a run (new arms, or after a stop); --dry-run lists the steps.
+docker-pseudolabels:
+	@$(MAKE) --no-print-directory docker-run CMD="python scripts/pseudolabels/run_arms.py $(ARGS)"
+
 ## Live dashboard of the latest run in $(RUNS_HOST) (host side, no dependencies)
 monitor:
 	@$(if $(NVIDIA_LIBS),NVIDIA_LIBS=$(NVIDIA_LIBS) )python3 scripts/training/monitor.py --root $(RUNS_HOST)
@@ -227,6 +250,8 @@ help:
 	@echo "    make docker-build                       build the fine-tuning image"
 	@echo "    make docker-train CENARIO=D             train inside the GPU container"
 	@echo "    make docker-seeds SEEDS=\"1 2 3\"        Table III settings with several seeds"
+	@echo "    make docker-run CMD=\"python ...\"        any command in the GPU container"
+	@echo "    make docker-pseudolabels ARGS=\"...\"     pseudo-label arms (see run_arms.py)"
 	@echo "    make monitor                            live dashboard of the latest run"
 	@echo ""
 	@echo "  Detector benchmark"

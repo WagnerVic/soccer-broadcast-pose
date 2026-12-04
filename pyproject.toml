@@ -28,6 +28,7 @@ dependencies = [
     "rtmlib",
     "python-dotenv>=1.2.2",
     "gdown>=6.0.0",
+    "scikit-learn>=1.9.1",
 ]
 
 [project.optional-dependencies]
@@ -60,6 +61,8 @@ select = ["E", "F", "I", "W"]
 [tool.ruff.lint.per-file-ignores]
 # MMPose modules must be registered (and src/ put on sys.path) before the remaining imports.
 "scripts/training/*.py" = ["E402"]
+# Scripts put src/ on sys.path before importing the package.
+"scripts/pseudolabels/*.py" = ["E402"]
 # Column-aligned H3WB keypoint/skeleton metadata tables.
 "src/football_orient_pose/finetuning/dataset.py" = ["E501"]
 

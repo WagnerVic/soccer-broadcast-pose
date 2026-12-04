@@ -12,11 +12,17 @@ Uso:
         [--data-dir data] \\
         [--split-config configs/split.json] \\
         [--output-dir results/tables] \\
-        [--device cuda]
+        [--device cuda] \\
+        [--save-predictions preds.npz]
+
+``--split`` aceita qualquer chave do ``--split-config`` (ex.: ``test`` ou ``selection`` de
+``configs/split_selection.json``); os clipes são lidos de ``<data-dir>/train``.
 
 Saída:
     - Tabela de métricas no terminal
     - JSON salvo em output_dir/finetuned_<cenario>_<split>.json
+    - Com ``--save-predictions``: npz com ``pred`` (os centros derivados, como nas métricas),
+      ``scores``, ``gt``, ``clip_id``, ``frame_idx``, ``flip_test`` e ``checkpoint``
 """
 
 from __future__ import annotations
@@ -48,11 +54,13 @@ def _parse_args() -> argparse.Namespace:
         "--config", default=None,
         help="Path para o config MMPose. Se omitido, infere do nome do checkpoint.",
     )
-    p.add_argument("--split", default="val", choices=["train", "val"])
+    p.add_argument("--split", default="val", help="Chave do --split-config (ex.: val, test)")
     p.add_argument("--data-dir", type=Path, default=Path("data/3dsp"))
     p.add_argument("--split-config", type=Path, default=Path("configs/split.json"))
     p.add_argument("--output-dir", type=Path, default=Path("results/tables"))
     p.add_argument("--device", default="cuda", choices=["cuda", "cpu"])
+    p.add_argument("--save-predictions", type=Path, default=None,
+                   help="Grava as predições de cada quadro neste .npz")
     return p.parse_args()
 
 
@@ -80,6 +88,7 @@ def run_evaluation(
     split_config: Path,
     output_dir: Path,
     device: str = "cuda",
+    save_predictions: Path | None = None,
 ) -> dict:
     """Avalia o modelo e retorna dicionário com todas as métricas.
 
@@ -93,10 +102,14 @@ def run_evaluation(
 
     split_data = json.loads(split_config.read_text())
     if split not in split_data:
-        raise ValueError(f"Split '{split}' não encontrado em {split_config}")
+        raise ValueError(
+            f"Split '{split}' não encontrado em {split_config}; chaves: {sorted(split_data)}"
+        )
     clip_ids: list[str] = split_data[split]
 
     predictions: list[np.ndarray] = []
+    scores: list[np.ndarray] = []
+    frames: list[tuple[str, int]] = []
     targets: list[np.ndarray] = []
     total_frames = len(clip_ids) * 20
 
@@ -126,14 +139,20 @@ def run_evaluation(
                 kps = np.asarray(
                     results[0].pred_instances.keypoints[0], dtype=np.float32
                 )  # (17, 2) em coordenadas do crop
+                kp_scores = np.asarray(
+                    results[0].pred_instances.keypoint_scores[0], dtype=np.float32
+                )
             else:
                 kps = np.zeros((17, 2), dtype=np.float32)
+                kp_scores = np.zeros(17, dtype=np.float32)
 
             gt_kps = load_keypoints_2d(
                 clip_dir / "posture" / f"{frame_idx:03d}.json"
             )  # (17, 2)
 
             predictions.append(kps)
+            scores.append(kp_scores)
+            frames.append((clip_id, frame_idx))
             targets.append(gt_kps)
             frame_counter += 1
             if hasattr(frames_iter, "update"):
@@ -187,6 +206,20 @@ def run_evaluation(
     out_file.write_text(json.dumps(result, indent=2))
     print(f"Resultados salvos em {out_file}")
 
+    if save_predictions is not None:
+        save_predictions.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(
+            save_predictions,
+            pred=pred,
+            scores=np.asarray(scores, dtype=np.float32),
+            gt=gt,
+            clip_id=np.array([c for c, _ in frames]),
+            frame_idx=np.array([f for _, f in frames], dtype=np.int32),
+            flip_test=bool(model.test_cfg.get("flip_test", False)),
+            checkpoint=str(Path(checkpoint_path).resolve()),
+        )
+        print(f"Predições salvas em {save_predictions}")
+
     return result
 
 
@@ -235,6 +268,7 @@ def main() -> None:
         split_config=args.split_config,
         output_dir=args.output_dir,
         device=args.device,
+        save_predictions=args.save_predictions,
     )
 
 

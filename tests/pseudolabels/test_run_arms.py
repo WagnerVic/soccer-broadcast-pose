@@ -296,7 +296,7 @@ def test_rerun_without_new_output_counts_as_failure(tmp_path, silent) -> None:
     assert code == 1 and ran[-1] == silent  # a saída antiga não conta como nova
 
 
-def test_signature_reads_content_of_small_files_and_date_of_big_ones(tmp_path, monkeypatch):
+def test_signature_reads_content_of_small_files(tmp_path):
     mod = _load()
     f = tmp_path / "labels.json"
     f.write_text("igual")
@@ -304,10 +304,51 @@ def test_signature_reads_content_of_small_files_and_date_of_big_ones(tmp_path, m
     before = mod._signature(st)
     os.utime(f, ns=(1, 1))  # regravado com o mesmo conteúdo
     assert mod._signature(st) == before
-    monkeypatch.setattr(mod, "BIG_FILE", 0)  # agora conta como checkpoint
-    big = mod._signature(st)
-    os.utime(f, ns=(2, 2))
-    assert mod._signature(st) != big
+    f.write_text("outro")
+    assert mod._signature(st) != before
+
+
+def _big(mod, monkeypatch, path: Path) -> bytearray:
+    monkeypatch.setattr(mod, "BIG_FILE", 16)  # 40 bytes já contam como checkpoint
+    monkeypatch.setattr(mod, "EDGE", 4)
+    data = bytearray(range(40))
+    path.write_bytes(data)
+    return data
+
+
+def test_signature_of_big_file_ignores_date_and_copy(tmp_path, monkeypatch):
+    # No Drive a data muda ao remontar ou copiar; o passo não pode refazer por isso.
+    mod = _load()
+    f = tmp_path / "best_PCK.pth"
+    _big(mod, monkeypatch, f)
+    st = mod.Step("x", 1, "A", "train", ["cmd"], "out", inputs=[str(f)])
+    before = mod._signature(st)
+    os.utime(f, ns=(1, 1))
+    assert mod._signature(st) == before
+    f.write_bytes(f.read_bytes())  # cópia por cima, data nova
+    assert mod._signature(st) == before
+
+
+@pytest.mark.parametrize("pos", [0, 3, 36, 39])  # primeiro e último bloco
+def test_signature_of_big_file_changes_with_its_edges(tmp_path, monkeypatch, pos):
+    mod = _load()
+    f = tmp_path / "best_PCK.pth"
+    data = _big(mod, monkeypatch, f)
+    st = mod.Step("x", 1, "A", "train", ["cmd"], "out", inputs=[str(f)])
+    before = mod._signature(st)
+    data[pos] ^= 0xFF
+    f.write_bytes(data)
+    assert mod._signature(st) != before
+
+
+def test_signature_of_big_file_changes_with_its_size(tmp_path, monkeypatch):
+    mod = _load()
+    f = tmp_path / "best_PCK.pth"
+    data = _big(mod, monkeypatch, f)
+    st = mod.Step("x", 1, "A", "train", ["cmd"], "out", inputs=[str(f)])
+    before = mod._signature(st)
+    f.write_bytes(data[:4] + bytes(1) + data[4:])  # um byte a mais no meio, pontas iguais
+    assert mod._signature(st) != before
 
 
 def test_step_with_signature_but_no_done_row_is_not_redone(tmp_path) -> None:
@@ -388,3 +429,97 @@ def test_unreadable_signatures_stop_the_resume(tmp_path, capsys) -> None:
     (run / "fingerprints.json").write_text('{"s1/manifests_L50": "ab')  # cortado no meio
     assert _run(mod, steps, run, True) == (2, [])
     assert "fingerprints.json ilegível" in capsys.readouterr().err
+
+
+# ── dry-run: o que roda e o que é pulado ─────────────────────────────────────────────────────
+
+
+def _plan_at(mod, run, arms, seeds=(1, 2), budgets=(50, 150), iters=7500):
+    return mod.build_plan(mod.PlanArgs(run, list(seeds), list(budgets), arms, iters=iters))
+
+
+def _will_run(mod, steps, run, resume=True) -> list[str]:
+    return [sid for sid, what in mod.preview_plan(steps, run, resume) if what != "pula"]
+
+
+def _same_as_execution(mod, steps, run) -> list[str]:
+    predicted = _will_run(mod, steps, run)
+    code, ran = _run(mod, steps, run, True)
+    assert code == 0 and predicted == ran  # a previsão é o que a execução faz
+    return ran
+
+
+def test_preview_of_a_new_run_runs_everything(tmp_path) -> None:
+    mod = _load()
+    steps = _plan_at(mod, tmp_path / "run", ["A"])
+    status = mod.preview_plan(steps, tmp_path / "run", True)
+    assert {what for _, what in status} == {"roda (novo)"}
+
+
+def test_preview_after_the_run_skips_everything(tmp_path) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    assert _run(mod, _plan_at(mod, run, ["A", "F"]), run, False)[0] == 0
+    assert _same_as_execution(mod, _plan_at(mod, run, ["A", "F"]), run) == []
+
+
+def test_preview_shows_retraining_when_the_iterations_change(tmp_path) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    assert _run(mod, _plan_at(mod, run, ["A"], seeds=(1,), budgets=(50,)), run, False)[0] == 0
+    steps = _plan_at(mod, run, ["A"], seeds=(1,), budgets=(50,), iters=300)
+    status = dict(mod.preview_plan(steps, run, True))
+    assert status["s1/L50/A/train"] == "roda (comando ou entradas mudaram)"
+    assert status["s1/L50/A/eval"] == "roda (entrada refeita)"
+    assert _same_as_execution(mod, steps, run) == ["s1/L50/A/train", "s1/L50/A/eval"]
+
+
+def test_preview_shows_b_and_c_pulling_a_with_other_budgets(tmp_path) -> None:
+    # Achado da revisão: B e C puxam o A; com outros orçamentos, o A treina de novo.
+    mod = _load()
+    run = tmp_path / "run"
+    assert _run(mod, _plan_at(mod, run, ["A", "pool"], seeds=(1,)), run, False)[0] == 0
+    steps = _plan_at(mod, run, ["B", "C"], seeds=(1,), budgets=(50, 100))
+    ran = _same_as_execution(mod, steps, run)
+    assert "s1/L100/A/train" in ran and "s1/L50/A/train" not in ran
+
+
+def test_preview_flags_a_vanished_output(tmp_path) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    steps = _plan_at(mod, run, ["A"], seeds=(1,), budgets=(50,))
+    assert _run(mod, steps, run, False)[0] == 0
+    (run / "seed_1/L50/A/best_PCK.pth").unlink()
+    assert dict(mod.preview_plan(steps, run, True))["s1/L50/A/train"] == "roda (saída sumiu)"
+    assert _same_as_execution(mod, steps, run) == ["s1/L50/A/train", "s1/L50/A/eval"]
+
+
+def test_preview_without_resume_trusts_no_signature(tmp_path) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    steps = _plan_at(mod, run, ["A"], seeds=(1,), budgets=(50,))
+    assert _run(mod, steps, run, False)[0] == 0
+    assert len(_will_run(mod, steps, run, resume=False)) == len(steps)
+
+
+def test_preview_extra_seeds_at_the_smaller_budget_leave_the_others(tmp_path) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    assert _run(mod, _plan_at(mod, run, ["A", "F"], seeds=(1,)), run, False)[0] == 0
+    extra = _plan_at(mod, run, ["A", "F"], seeds=(6,), budgets=(50,))
+    assert all(sid.startswith("s6/") for sid in _same_as_execution(mod, extra, run))
+    both = _plan_at(mod, run, ["A", "F"], seeds=(1,)) + extra
+    assert _will_run(mod, both, run) == []
+
+
+def test_dry_run_prints_the_count(tmp_path, monkeypatch, capsys) -> None:
+    mod = _load()
+    run = tmp_path / "runs" / "r"
+    assert _run(mod, _plan_at(mod, run, ["A"], seeds=(1,), budgets=(50,)), run, False)[0] == 0
+    monkeypatch.setattr(sys, "argv", ["run_arms.py", "--runs-root", str(tmp_path / "runs"),
+                                      "--run-name", "r", "--arms", "A", "--seeds", "1", "2",
+                                      "--budgets", "50", "--resume", "--dry-run"])
+    mod.main()
+    out = capsys.readouterr().out
+    assert "s1/L50/A/train" in out and "pula" in out
+    assert "3 de 6 passos rodam (2 na GPU), 3 pulados" in out

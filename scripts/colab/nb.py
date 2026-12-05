@@ -49,13 +49,17 @@ def _table3_seed(name: str) -> str:
     return name.removeprefix("seed_")
 
 
-def check_dfull_pck(fm_root: Path, table3: Path, tol_pp: float = 0.05,
+def check_dfull_pck(fm_root: Path, table3: Path, tol_pp: float = 0.1,
                     only: list[str] | None = None) -> list[dict]:
     """Compara o PCK@0,2 de cada ``fm_root/<seed_N>/tables/*.json`` com a linha D-FULL/val.
 
     O JSON guarda fração e a CSV, porcentagem. Levanta erro se faltar algum dos 10 modelos ou se
     algum passar de ``tol_pp`` pontos percentuais de diferença. Com ``only``, confere só esses
     modelos: a semente 1, antes de gastar GPU com as outras.
+
+    Cada ponto do PCK no teste (800 recortes × 17 articulações) vale ~0,0074 pp; trocar de placa
+    move alguns pontos que estão na borda do limiar (na T4, até 7 deles, 0,051 pp). 0,1 pp
+    aceita uns 13 pontos e ainda pega um erro de instalação, que move vários pp.
     """
     expected = {}
     with open(table3, newline="") as f:

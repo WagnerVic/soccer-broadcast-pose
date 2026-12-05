@@ -97,12 +97,12 @@ def test_check_dfull_pck_aceita_a_tabela_reproduzida(tmp_path):
 
 
 def test_check_dfull_pck_aceita_diferenca_dentro_da_tolerancia(tmp_path):
-    vals = {s: v + 0.04 for s, v in PCK.items()}
+    vals = {s: v + 0.09 for s, v in PCK.items()}
     nb.check_dfull_pck(_fm(tmp_path / "fm", vals), _table3(tmp_path / "t.csv"))
 
 
 def test_check_dfull_pck_recusa_um_modelo_fora_da_tolerancia(tmp_path):
-    vals = dict(PCK, **{"5": PCK["5"] + 0.06})
+    vals = dict(PCK, **{"5": PCK["5"] + 0.11})
     with pytest.raises(RuntimeError, match="seed_5"):
         nb.check_dfull_pck(_fm(tmp_path / "fm", vals), _table3(tmp_path / "t.csv"))
 

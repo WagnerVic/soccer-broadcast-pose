@@ -12,9 +12,13 @@ Braços (``--arms``):
            pseudo-rótulos → receita completa nos 3.000 rótulos
 
 Cada braço puxa os passos de que depende (B e C puxam A e pool; Fp puxa F). Os passos rodam em
-ordem; ``progress.tsv`` registra início e fim de cada um. Com ``--resume`` os passos já concluídos
-são pulados e um treino incompleto é posto de lado (``.incomplete-N``) e refeito. Antes de cada
-passo de GPU a placa é conferida; sem GPU a execução inteira para (código 3).
+ordem; ``progress.tsv`` registra início e fim de cada um. O registro de que um passo terminou é a
+assinatura dele em ``fingerprints.json``, gravada antes da linha ``done``: ela junta o comando e os
+arquivos que o passo lê (manifestos, vistas, checkpoints, pastas de recortes). Com ``--resume`` um
+passo só é pulado se a assinatura gravada for igual à de agora, calculada na hora de decidir. Um
+treino refeito muda o checkpoint e, com ele, os passos que o leem. A pasta de um treino refeito é
+posta de lado (``.incomplete-N`` se ele não terminou, ``.replaced-N`` se terminou). Antes de
+cada passo de GPU a placa é conferida; sem GPU a execução inteira para (código 3).
 
 Uso (no Docker, dentro do tmux):
     python scripts/pseudolabels/run_arms.py --run-name 20261210_pseudolabels --arms A F \\
@@ -25,6 +29,7 @@ Uso (no Docker, dentro do tmux):
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -51,7 +56,8 @@ class Step:
     output: str
     gpu: bool = True
     deps: list[str] = field(default_factory=list)
-    workdir: str | None = None  # posto de lado se o passo ficou incompleto
+    workdir: str | None = None  # posto de lado antes de refazer o passo
+    inputs: list[str] = field(default_factory=list)  # arquivos e pastas lidos (assinatura)
 
 
 @dataclass
@@ -93,7 +99,8 @@ def build_plan(a: PlanArgs) -> list[Step]:
         if load_from:
             cmd += ["--load-from", str(load_from)]
         steps.append(Step(sid, seed, arm, "train" if mode == "three_phase" else mode, cmd,
-                          str(Path(work) / "best_PCK.pth"), deps=deps, workdir=str(work)))
+                          str(Path(work) / "best_PCK.pth"), deps=deps, workdir=str(work),
+                          inputs=[str(manifest), sel] + ([str(load_from)] if load_from else [])))
 
     def evaluate(sid, seed, arm, ckpt, out_dir, deps):
         cmd = [PY, "scripts/evaluation/evaluate.py", "--checkpoint", str(ckpt),
@@ -101,25 +108,28 @@ def build_plan(a: PlanArgs) -> list[Step]:
                "--data-dir", a.data_dir, "--output-dir", str(Path(out_dir) / "tables"),
                "--save-predictions", str(Path(out_dir) / "preds_test.npz")]
         steps.append(Step(sid, seed, arm, "eval_test", cmd,
-                          str(Path(out_dir) / "preds_test.npz"), deps=deps))
+                          str(Path(out_dir) / "preds_test.npz"), deps=deps, inputs=[str(ckpt)]))
 
     def views(sid, seed, arm, ckpt, source, output, deps, name):
         cmd = [PY, "scripts/pseudolabels/predict_views.py", "--checkpoint", str(ckpt),
                "--config", CONFIG, *source, "--data-dir", a.data_dir, "--output", str(output)]
-        steps.append(Step(sid, seed, arm, name, cmd, str(output), deps=deps))
+        source_file = source[1] if source[0] == "--manifest" else SPLIT_CONFIG
+        steps.append(Step(sid, seed, arm, name, cmd, str(output), deps=deps,
+                          inputs=[str(ckpt), source_file]))
 
     def pseudo(sid, seed, arm, views_npz, rule, out_dir, deps):
         cmd = [PY, "scripts/pseudolabels/build_pseudolabels.py", "--views", str(views_npz),
                "--rule", rule, "--out-dir", str(out_dir), "--seed", str(seed)]
         steps.append(Step(sid, seed, arm, "pseudo", cmd, str(Path(out_dir) / "pseudo.json"),
-                          gpu=False, deps=deps))
+                          gpu=False, deps=deps, inputs=[str(views_npz)]))
 
     arms = _expand(a.arms)
     if "Fp" in arms:
         cmd = [PY, "scripts/pseudolabels/make_manifests.py", "--out-dir", str(man),
                "--external", *a.external]
         steps.append(Step("external", 0, "Fp", "external_manifest", cmd,
-                          str(man / "external.json"), gpu=False))
+                          str(man / "external.json"), gpu=False,
+                          inputs=[spec.partition("=")[2] for spec in a.external]))
 
     for s in a.seeds:
         sd = run / f"seed_{s}"
@@ -129,7 +139,8 @@ def build_plan(a: PlanArgs) -> list[Step]:
                "--split-config", SPLIT_CONFIG, "--out-dir", str(man), "--seeds", str(s),
                "--budgets", *map(str, a.budgets)]
         steps.append(Step(mid, s, "-", "manifests", cmd,
-                          str(man / f"seed_{s}" / f"pool_L{max(a.budgets)}.json"), gpu=False))
+                          str(man / f"seed_{s}" / f"pool_L{max(a.budgets)}.json"), gpu=False,
+                          inputs=[SPLIT_CONFIG]))
 
         for L in a.budgets:
             ld = sd / f"L{L}"
@@ -208,14 +219,32 @@ def gpu_ok() -> bool:
     return r.returncode == 0
 
 
-def _done_in_progress(progress: Path) -> set[str]:
-    done = set()
-    if progress.exists():
-        for line in progress.read_text().splitlines()[1:]:
-            cols = line.split("\t")
-            if len(cols) >= 5 and cols[4] == "done":
-                done.add(cols[3])
-    return done
+BIG_FILE = 64 * 2**20  # checkpoints: tamanho e data em vez do conteúdo
+
+
+def _file_sig(f: Path) -> str:
+    stat = f.stat()
+    if stat.st_size > BIG_FILE:
+        return f"{stat.st_size}:{stat.st_mtime_ns}"
+    return hashlib.sha1(f.read_bytes()).hexdigest()
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    """Grava num temporário e troca de uma vez: uma queda no meio não deixa o arquivo cortado."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
+def _signature(st: Step) -> str:
+    """Comando + conteúdo dos arquivos que o passo lê (tamanho e data nos grandes)."""
+    h = hashlib.sha1(json.dumps(st.cmd).encode())
+    for inp in st.inputs:
+        p = Path(inp)
+        files = sorted(f for f in p.rglob("*") if f.is_file()) if p.is_dir() else [p]
+        for f in files:
+            h.update(f"{f}:{_file_sig(f) if f.exists() else '-'}".encode())
+    return h.hexdigest()[:16]
 
 
 def run_plan(steps: list[Step], run_dir: Path, resume: bool, *, runner=subprocess.run,
@@ -241,11 +270,19 @@ def run_plan(steps: list[Step], run_dir: Path, resume: bool, *, runner=subproces
             f.write(f"{datetime.now().isoformat(timespec='seconds')}\t{st.seed}\t{st.arm}\t"
                     f"{st.id}\t{status}\t{seconds}\t{log}\n")
 
-    done = _done_in_progress(progress) if resume else set()
+    fp_path = run_dir / "fingerprints.json"
+    try:
+        fingerprints = json.loads(fp_path.read_text()) if resume and fp_path.exists() else {}
+    except json.JSONDecodeError:
+        print(f"ERRO: {fp_path} ilegível. Ele é o registro dos passos concluídos: apagá-lo refaz a "
+              "rodada inteira. Restaure-o de uma cópia ou continue com outro --run-name.",
+              file=sys.stderr)
+        return 2
     bad: set[str] = set()
     for st in steps:
         log = run_dir / "logs" / (st.id.replace("/", "_") + ".log")
-        if st.id in done and Path(st.output).exists():
+        sig = _signature(st)  # depois das dependências desta execução
+        if fingerprints.get(st.id) == sig and Path(st.output).exists():
             print(f"[pula] {st.id} já concluído")
             continue
         if any(dep in bad for dep in st.deps):
@@ -259,17 +296,24 @@ def run_plan(steps: list[Step], run_dir: Path, resume: bool, *, runner=subproces
             params.write_text(json.dumps(record, indent=2))
             print(f"GPU INDISPONÍVEL antes de {st.id} — execução interrompida")
             return 3
-        if st.workdir and Path(st.workdir).exists() and not Path(st.output).exists():
+        if st.workdir and Path(st.workdir).exists():
+            tag = "replaced" if Path(st.output).exists() else "incomplete"
             n = 1
-            while Path(f"{st.workdir}.incomplete-{n}").exists():
+            while Path(f"{st.workdir}.{tag}-{n}").exists():
                 n += 1
-            Path(st.workdir).rename(f"{st.workdir}.incomplete-{n}")
+            Path(st.workdir).rename(f"{st.workdir}.{tag}-{n}")
+        Path(st.output).unlink(missing_ok=True)  # a saída antiga não pode passar por nova
+        if fingerprints.pop(st.id, None) is not None:  # se falhar, não fica marcado como feito
+            _write_atomic(fp_path, json.dumps(fingerprints, indent=2))
         log_row(st, "start", 0, log)
         print(f"[{datetime.now():%H:%M:%S}] {st.id}", flush=True)
         t0 = time.time()
         with open(log, "w") as f:
             rc = runner(st.cmd, stdout=f, stderr=subprocess.STDOUT).returncode
         ok = rc == 0 and Path(st.output).exists()
+        if ok:  # a assinatura é o registro de concluído; a linha done vem depois
+            fingerprints[st.id] = sig
+            _write_atomic(fp_path, json.dumps(fingerprints, indent=2))
         log_row(st, "done" if ok else "fail", int(time.time() - t0), log)
         if not ok:
             bad.add(st.id)

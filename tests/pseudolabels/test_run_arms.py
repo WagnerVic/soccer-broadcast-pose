@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import importlib.util
+import itertools
+import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -118,12 +121,17 @@ def test_f2x_doubles_the_iterations(tmp_path) -> None:
 # ── executor ──────────────────────────────────────────────────────────────────────────────────
 
 
-class FakeRunner:
-    """Cria a saída de cada passo; falha nos ids pedidos."""
+_WRITES = itertools.count()
 
-    def __init__(self, steps, fail=()):
+
+class FakeRunner:
+    """Cria a saída de cada passo (conteúdo novo a cada vez); falha nos ids pedidos."""
+
+    def __init__(self, steps, fail=(), silent=(), broken=()):
         self.by_cmd = {tuple(s.cmd): s for s in steps}
         self.fail = set(fail)
+        self.silent = set(silent)  # devolvem 0 sem gravar a saída
+        self.broken = set(broken)  # gravam a saída e devolvem 1
         self.ran: list[str] = []
 
     def __call__(self, cmd, stdout=None, stderr=None):
@@ -131,9 +139,10 @@ class FakeRunner:
         self.ran.append(st.id)
         if st.id in self.fail:
             return SimpleNamespace(returncode=1)
-        Path(st.output).parent.mkdir(parents=True, exist_ok=True)
-        Path(st.output).write_text("x")
-        return SimpleNamespace(returncode=0)
+        if st.id not in self.silent:
+            Path(st.output).parent.mkdir(parents=True, exist_ok=True)
+            Path(st.output).write_text(f"{st.id} {next(_WRITES)}")
+        return SimpleNamespace(returncode=1 if st.id in self.broken else 0)
 
 
 def _rows(run: Path) -> list[list[str]]:
@@ -233,3 +242,149 @@ def test_b_and_c_resume_after_a_and_after_a_failed_pretrain(tmp_path) -> None:
     r2 = FakeRunner(steps)
     assert mod.run_plan(steps, run, True, runner=r2, check_gpu=lambda: True) == 0
     assert r2.ran == [f"s1/L50/C/{x}" for x in stages[1:]]
+
+
+def _run(mod, steps, run, resume, **kw):
+    r = FakeRunner(steps, **{k: kw.pop(k) for k in ("fail", "silent", "broken") if k in kw})
+    code = mod.run_plan(steps, run, resume, runner=r, check_gpu=kw.pop("check_gpu", lambda: True))
+    return code, r.ran
+
+
+def test_changed_iterations_rerun_the_training_and_what_reads_it(tmp_path) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    plan = lambda it: mod.build_plan(mod.PlanArgs(run, [1], [50], ["A"], iters=it))  # noqa: E731
+    assert _run(mod, plan(7500), run, False)[0] == 0
+    code, ran = _run(mod, plan(15000), run, True)
+    assert code == 0 and ran == ["s1/L50/A/train", "s1/L50/A/eval"]
+    assert (run / "seed_1" / "L50" / "A.replaced-1").is_dir()
+    assert _run(mod, plan(15000), run, True)[1] == []
+
+
+def test_changed_external_crops_rerun_only_the_fp_chain(tmp_path) -> None:
+    mod = _load()
+    run, crops = tmp_path / "run", tmp_path / "brazil"
+    (crops / "f000001").mkdir(parents=True)
+    (crops / "f000001" / "info.ini").write_text("a")
+    steps = mod.build_plan(mod.PlanArgs(run, [1], [50], ["Fp"], external=[f"brazil={crops}"]))
+    assert _run(mod, steps, run, False)[0] == 0
+    (crops / "f000002").mkdir()
+    (crops / "f000002" / "info.ini").write_text("b")  # extração refeita com outro filtro
+    code, ran = _run(mod, steps, run, True)
+    assert code == 0
+    assert ran == ["external"] + [f"s1/Fp/{x}" for x in
+                                  ("views_external", "pseudo", "pretrain", "labels", "eval")]
+
+
+def test_step_left_behind_by_an_abort_sees_the_new_checkpoint(tmp_path) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    plan = lambda it: mod.build_plan(mod.PlanArgs(run, [1], [50], ["A"], iters=it))  # noqa: E731
+    assert _run(mod, plan(7500), run, False)[0] == 0
+    gpu = iter([True, False])  # o treino refaz; a avaliação é interrompida
+    assert _run(mod, plan(15000), run, True, check_gpu=lambda: next(gpu))[0] == 3
+    assert _run(mod, plan(15000), run, True)[1] == ["s1/L50/A/eval"]
+
+
+@pytest.mark.parametrize("silent", ["s1/L50/A/train", "s1/L50/B/pseudo"])  # com e sem pasta
+def test_rerun_without_new_output_counts_as_failure(tmp_path, silent) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    plan = lambda it: mod.build_plan(mod.PlanArgs(run, [1], [50], ["A", "B"], iters=it))  # noqa: E731
+    assert _run(mod, plan(7500), run, False)[0] == 0
+    code, ran = _run(mod, plan(15000), run, True, silent={silent})
+    assert code == 1 and ran[-1] == silent  # a saída antiga não conta como nova
+
+
+def test_signature_reads_content_of_small_files_and_date_of_big_ones(tmp_path, monkeypatch):
+    mod = _load()
+    f = tmp_path / "labels.json"
+    f.write_text("igual")
+    st = mod.Step("x", 1, "A", "train", ["cmd"], "out", inputs=[str(f)])
+    before = mod._signature(st)
+    os.utime(f, ns=(1, 1))  # regravado com o mesmo conteúdo
+    assert mod._signature(st) == before
+    monkeypatch.setattr(mod, "BIG_FILE", 0)  # agora conta como checkpoint
+    big = mod._signature(st)
+    os.utime(f, ns=(2, 2))
+    assert mod._signature(st) != big
+
+
+def test_step_with_signature_but_no_done_row_is_not_redone(tmp_path) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    steps = _plan(mod, tmp_path, ["A"], seeds=(1,), budgets=(50,))
+    assert _run(mod, steps, run, False)[0] == 0
+    progress = run / "progress.tsv"
+    lines = progress.read_text().splitlines()
+    # interrompido depois de gravar a assinatura do treino e antes da linha done
+    progress.write_text("\n".join(ln for ln in lines if "s1/L50/A/train\tdone" not in ln))
+    assert "s1/L50/A/train\tdone" not in progress.read_text()
+    assert _run(mod, steps, run, True)[1] == []
+
+
+def test_rerun_that_fails_is_no_longer_counted_as_done(tmp_path) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    steps = _plan(mod, tmp_path, ["A"], seeds=(1,), budgets=(50,))
+    assert _run(mod, steps, run, False)[0] == 0
+    ckpt = next(s.output for s in steps if s.id == "s1/L50/A/train")
+    Path(ckpt).unlink()
+    # o treino refeito grava o checkpoint e cai depois: mesma assinatura, saída presente
+    code, ran = _run(mod, steps, run, True, broken={"s1/L50/A/train"})
+    assert code == 1 and ran == ["s1/L50/A/train"] and Path(ckpt).exists()
+    assert _run(mod, steps, run, True)[1] == ["s1/L50/A/train", "s1/L50/A/eval"]
+
+
+def test_crash_while_recording_the_signature_leaves_no_done_row(tmp_path) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    steps = _plan(mod, tmp_path, ["A"], seeds=(1,), budgets=(50,))
+    fake = FakeRunner(steps)
+
+    def runner(cmd, **kw):
+        out = fake(cmd, **kw)
+        if fake.ran[-1] == "s1/L50/A/train":
+            (run / "fingerprints.json").unlink()
+            (run / "fingerprints.json").mkdir()  # a gravação da assinatura vai falhar
+        return out
+
+    with pytest.raises(IsADirectoryError):
+        mod.run_plan(steps, run, False, runner=runner, check_gpu=lambda: True)
+    assert [r[4] for r in _rows(run) if r[3] == "s1/L50/A/train"] == ["start"]
+
+
+def test_without_resume_no_signature_is_trusted(tmp_path) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    steps = _plan(mod, tmp_path, ["A"], seeds=(1,), budgets=(50,))
+    assert _run(mod, steps, run, False)[0] == 0
+    (run / "progress.tsv").unlink()  # sobrou o fingerprints.json de outra execução
+    assert _run(mod, steps, run, False)[1] == [s.id for s in steps]
+
+
+def test_signatures_are_swapped_in_whole(tmp_path, monkeypatch) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    plan = lambda it: mod.build_plan(mod.PlanArgs(run, [1], [50], ["A"], iters=it))  # noqa: E731
+    assert _run(mod, plan(7500), run, False)[0] == 0
+    fp = run / "fingerprints.json"
+    before = fp.read_text()
+
+    def crash(src, dst):  # a queda vem antes da troca: o arquivo antigo fica inteiro
+        raise OSError("queda")
+
+    monkeypatch.setattr(mod.os, "replace", crash)
+    with pytest.raises(OSError, match="queda"):
+        _run(mod, plan(15000), run, True)
+    assert fp.read_text() == before and json.loads(before)
+
+
+def test_unreadable_signatures_stop_the_resume(tmp_path, capsys) -> None:
+    mod = _load()
+    run = tmp_path / "run"
+    steps = _plan(mod, tmp_path, ["A"], seeds=(1,), budgets=(50,))
+    assert _run(mod, steps, run, False)[0] == 0
+    (run / "fingerprints.json").write_text('{"s1/manifests_L50": "ab')  # cortado no meio
+    assert _run(mod, steps, run, True) == (2, [])
+    assert "fingerprints.json ilegível" in capsys.readouterr().err

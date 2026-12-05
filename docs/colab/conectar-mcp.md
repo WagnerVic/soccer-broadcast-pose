@@ -33,7 +33,8 @@ Limites que moldam o uso:
 Requisito: `uv` no Mac. Já está instalado (`/opt/homebrew/bin/uvx`, uv 0.13.1). O servidor pede Python ≥ 3.13, e o
 `uvx` baixa sozinho.
 
-**Opção recomendada: escopo do projeto**, num `.mcp.json` na raiz do repositório. Fica versionado e só vale aqui:
+**Opção recomendada: escopo do projeto.** O `.mcp.json` na raiz do repositório já traz a configuração. Fica
+versionado e só vale aqui:
 
 ```json
 {
@@ -74,11 +75,19 @@ Depois disso, o agente:
 - roda o `scripts/colab/prepare.sh`, que clona a branch, monta o venv, descompacta os dados e cria os links;
 - lança o notebook da etapa em segundo plano, com o comando abaixo.
 
+O `papermill` roda no Python do próprio Colab, não no venv. O kernel do notebook é o do Colab, e o
+trabalho pesado vai para o venv dentro das células.
+
 ```bash
-nohup .venv-mmpose/bin/python -m papermill notebooks/colab/02_piloto_A_F.ipynb \
-  /content/drive/MyDrive/amns-colab/executados/02_piloto_A_F_<data>.ipynb -p RUN <rodada> \
+pip install -q papermill
+cd /content/football-orient-pose
+nohup python3 -m papermill notebooks/colab/02_piloto_A_F.ipynb \
+  /content/drive/MyDrive/amns-colab/executados/02_piloto_A_F_<data>.ipynb -p MODO piloto \
   > /content/drive/MyDrive/amns-colab/executados/02_<data>.log 2>&1 &
 ```
+
+Os parâmetros de cada notebook ficam na primeira célula de código e trocam com `-p NOME valor`:
+`RUN`, `SEEDS`, `BUDGETS`, `ITERS` e `PODAR`, além de `MODO` na etapa 2 e `FP_REFERENCE` na 5.
 
 O agente acompanha em chamadas curtas: `tail` do `runs/<rodada>/progress.tsv` e dos `logs/`, além de `nvidia-smi`.
 

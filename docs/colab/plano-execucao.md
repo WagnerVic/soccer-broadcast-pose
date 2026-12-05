@@ -100,6 +100,11 @@ célula de preparo (`scripts/colab/prepare.sh`); o resto só chama os scripts do
 | `04_B_C.ipynb` | 4 |
 | `05_brasil_Fp.ipynb` | 5 |
 
+Os `.ipynb` são gerados por `scripts/colab/build_notebooks.py`: a edição é no gerador, depois roda-se o script. Um
+teste falha se o notebook do repositório divergir do gerador. O pouco de lógica que as células precisam (rodar um
+comando parando o notebook na falha, conferir a Etapa 1 contra a Tabela III, podar checkpoints) fica em
+`scripts/colab/nb.py`, com testes.
+
 - **Pelo MCP (padrão).** O MCP do Colab abre um notebook novo, que serve de painel de controle. Nele: montar o Drive,
   rodar o preparo e lançar o notebook da etapa com `papermill` em segundo plano (`nohup`). O notebook executado vai
   para `executados/`, com as saídas. O acompanhamento é por chamadas curtas: `progress.tsv`, `logs/` e `nvidia-smi`.
@@ -165,6 +170,7 @@ célula de preparo (`scripts/colab/prepare.sh`); o resto só chama os scripts do
 | Unidades acabam no meio | Volta às regras do plano gratuito; o runtime pode cair | Medir no piloto; comprar antes de faltar |
 | A100 indisponível | Atraso | Esperar; a L4 funciona, mas é mais lenta (⚠️ não medido) |
 | `num_workers=4` e `/dev/shm` da VM | Carregamento lento ou erro de memória compartilhada | O setup imprime `nproc` e `df -h /dev/shm` |
+| O `chumpy` (dependência do `mmpose`) importa o `pip` no `setup.py` sem declará-lo | O `uv` não instala o `mmpose` | O setup declara o `pip` como dependência de build do `chumpy`. Conferido com `uv pip compile` para Linux e Python 3.11: resolve com numpy 1.26.4, mmcv 2.2.0, mmpose 1.3.2, mmdet 3.3.0 e scikit-learn 1.9.1. ⚠️ A instalação de verdade só no Colab |
 
 ## 8. Entregas desta frente
 

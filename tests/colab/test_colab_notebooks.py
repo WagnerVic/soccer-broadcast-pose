@@ -146,8 +146,13 @@ def test_ultima_celula_grava_o_drive(name):
 
 
 def test_nenhuma_mencao_a_ferramenta():
+    # Importar o nb.py cria o __pycache__ (a CI grava bytecode); criado aqui para não depender
+    # do ambiente. O .gitignore o ignora.
+    (ROOT / "scripts/colab/__pycache__").mkdir(exist_ok=True)
+    scripts = [f for f in (ROOT / "scripts/colab").glob("*") if f.is_file()]
+    assert {"nb.py", "build_notebooks.py", "checkout_ref.sh"} <= {f.name for f in scripts}
     files = [*(ROOT / "notebooks/colab").glob("*.ipynb"), *(ROOT / "docs/colab").glob("*.md"),
-             *(ROOT / "scripts/colab").glob("*")]
+             *scripts]
     for f in files:
         text = f.read_text(encoding="utf-8")
         for word in ("Claude", "MCP", "agente", "assistente", " IA "):

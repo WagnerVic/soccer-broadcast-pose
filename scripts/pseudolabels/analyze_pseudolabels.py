@@ -165,23 +165,32 @@ def write_report(results: dict[int, list[dict]], verdict: dict, out_dir: Path) -
     return paths
 
 
+def seed_budget_pairs(seeds: list[int], budgets: list[int],
+                      extra_seeds: list[int]) -> list[tuple[int, int]]:
+    """``(L, semente)`` a analisar. As sementes extras só existem no menor L: a decisão de
+    acrescentar sementes vem da variação do A nesse L, e o maior fica com as da campanha."""
+    smaller = min(budgets)
+    return [(b, s) for b in budgets for s in seeds + (extra_seeds if b == smaller else [])]
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--run-dir", type=Path, required=True)
     p.add_argument("--data-dir", type=Path, default=Path("data/3dsp"))
     p.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
     p.add_argument("--budgets", type=int, nargs="+", default=[50, 150])
+    p.add_argument("--extra-seeds", type=int, nargs="*", default=[],
+                   help="Sementes que só existem no menor orçamento (por exemplo, 6 7 8)")
     p.add_argument("--out-dir", type=Path,
                    default=Path("docs/experiments/pseudolabels/analise_pseudo"))
     args = p.parse_args()
 
     results: dict[int, list[dict]] = {}
-    for budget in args.budgets:
-        for seed in args.seeds:
-            z = np.load(args.run_dir / f"seed_{seed}" / f"L{budget}" / "A" / "views_pool.npz")
-            gt = load_hidden_gt(z["key"].tolist(), args.data_dir)
-            print(f"L={budget} semente {seed}: {len(gt)} recortes", flush=True)
-            results.setdefault(budget, []).append(analyze_one(z["views"], gt, seed))
+    for budget, seed in seed_budget_pairs(args.seeds, args.budgets, args.extra_seeds):
+        z = np.load(args.run_dir / f"seed_{seed}" / f"L{budget}" / "A" / "views_pool.npz")
+        gt = load_hidden_gt(z["key"].tolist(), args.data_dir)
+        print(f"L={budget} semente {seed}: {len(gt)} recortes", flush=True)
+        results.setdefault(budget, []).append(analyze_one(z["views"], gt, seed))
     verdict = gate(results)
     for path in write_report(results, verdict, args.out_dir):
         print(f"→ {path}")

@@ -102,3 +102,10 @@ def test_weight_is_compared_with_the_accuracy_of_the_eligible(dsp_root: Path) ->
         assert acc == pytest.approx(hits[~low[:, j], j].mean())
     j = H3WB_PREDICTED_IDS[0]
     assert hits[~low[:, j], j].mean() > hits[:, j].mean()
+
+
+def test_extra_seeds_only_at_the_smaller_budget() -> None:
+    mod = _load()
+    pairs = mod.seed_budget_pairs([1, 2], [150, 50], [6, 7])
+    assert pairs == [(150, 1), (150, 2), (50, 1), (50, 2), (50, 6), (50, 7)]
+    assert mod.seed_budget_pairs([1], [50, 150], []) == [(50, 1), (150, 1)]

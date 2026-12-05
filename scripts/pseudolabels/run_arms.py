@@ -219,14 +219,21 @@ def gpu_ok() -> bool:
     return r.returncode == 0
 
 
-BIG_FILE = 64 * 2**20  # checkpoints: tamanho e data em vez do conteúdo
+BIG_FILE = 64 * 2**20  # checkpoints: tamanho e as pontas em vez do conteúdo inteiro
+EDGE = 2**20
 
 
 def _file_sig(f: Path) -> str:
-    stat = f.stat()
-    if stat.st_size > BIG_FILE:
-        return f"{stat.st_size}:{stat.st_mtime_ns}"
-    return hashlib.sha1(f.read_bytes()).hexdigest()
+    """Conteúdo, nunca a data: o Drive não guarda a data ao remontar, e uma cópia muda a data."""
+    size = f.stat().st_size
+    if size <= BIG_FILE:
+        return hashlib.sha1(f.read_bytes()).hexdigest()
+    h = hashlib.sha1()
+    with f.open("rb") as fh:
+        h.update(fh.read(EDGE))
+        fh.seek(size - EDGE)
+        h.update(fh.read(EDGE))
+    return f"{size}:{h.hexdigest()}"
 
 
 def _write_atomic(path: Path, text: str) -> None:
@@ -237,7 +244,7 @@ def _write_atomic(path: Path, text: str) -> None:
 
 
 def _signature(st: Step) -> str:
-    """Comando + conteúdo dos arquivos que o passo lê (tamanho e data nos grandes)."""
+    """Comando + conteúdo dos arquivos que o passo lê (tamanho e pontas nos grandes)."""
     h = hashlib.sha1(json.dumps(st.cmd).encode())
     for inp in st.inputs:
         p = Path(inp)
@@ -245,6 +252,51 @@ def _signature(st: Step) -> str:
         for f in files:
             h.update(f"{f}:{_file_sig(f) if f.exists() else '-'}".encode())
     return h.hexdigest()[:16]
+
+
+def _is_done(st: Step, fingerprints: dict[str, str], sig: str) -> bool:
+    return fingerprints.get(st.id) == sig and Path(st.output).exists()
+
+
+def _load_fingerprints(run_dir: Path, resume: bool) -> dict[str, str] | None:
+    """As assinaturas dos passos concluídos; ``None`` se o arquivo existe mas está ilegível."""
+    fp_path = run_dir / "fingerprints.json"
+    try:
+        return json.loads(fp_path.read_text()) if resume and fp_path.exists() else {}
+    except json.JSONDecodeError:
+        print(f"ERRO: {fp_path} ilegível. Ele é o registro dos passos concluídos: apagá-lo refaz a "
+              "rodada inteira. Restaure-o de uma cópia ou continue com outro --run-name.",
+              file=sys.stderr)
+        return None
+
+
+def preview_plan(steps: list[Step], run_dir: Path, resume: bool) -> list[tuple[str, str]]:
+    """O que a execução faria, sem executar: ``(id, situação)`` por passo.
+
+    Mesma regra do ``run_plan``: um passo é pulado se a assinatura bate e a saída existe. Um
+    passo que lê a saída de outro que roda também roda, porque a saída nova muda a assinatura.
+    """
+    fingerprints = _load_fingerprints(run_dir, resume)
+    if fingerprints is None:
+        raise SystemExit(2)
+    out: list[tuple[str, str]] = []
+    rewritten: list[Path] = []  # saídas que a execução vai regravar
+    for st in steps:
+        inputs = [Path(i) for i in st.inputs]
+        if st.id not in fingerprints:
+            status = "roda (novo)"
+        elif any(o == i or i in o.parents for o in rewritten for i in inputs):
+            status = "roda (entrada refeita)"
+        elif _is_done(st, fingerprints, _signature(st)):
+            status = "pula"
+        elif not Path(st.output).exists():
+            status = "roda (saída sumiu)"
+        else:
+            status = "roda (comando ou entradas mudaram)"
+        if status != "pula":
+            rewritten.append(Path(st.output))
+        out.append((st.id, status))
+    return out
 
 
 def run_plan(steps: list[Step], run_dir: Path, resume: bool, *, runner=subprocess.run,
@@ -271,18 +323,14 @@ def run_plan(steps: list[Step], run_dir: Path, resume: bool, *, runner=subproces
                     f"{st.id}\t{status}\t{seconds}\t{log}\n")
 
     fp_path = run_dir / "fingerprints.json"
-    try:
-        fingerprints = json.loads(fp_path.read_text()) if resume and fp_path.exists() else {}
-    except json.JSONDecodeError:
-        print(f"ERRO: {fp_path} ilegível. Ele é o registro dos passos concluídos: apagá-lo refaz a "
-              "rodada inteira. Restaure-o de uma cópia ou continue com outro --run-name.",
-              file=sys.stderr)
+    fingerprints = _load_fingerprints(run_dir, resume)
+    if fingerprints is None:
         return 2
     bad: set[str] = set()
     for st in steps:
         log = run_dir / "logs" / (st.id.replace("/", "_") + ".log")
         sig = _signature(st)  # depois das dependências desta execução
-        if fingerprints.get(st.id) == sig and Path(st.output).exists():
+        if _is_done(st, fingerprints, sig):
             print(f"[pula] {st.id} já concluído")
             continue
         if any(dep in bad for dep in st.deps):
@@ -335,7 +383,8 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--external", nargs="*", default=["brazil=runs/crops/brazil",
                                                      "3dsp-test=data/3dsp/test"])
     p.add_argument("--resume", action="store_true")
-    p.add_argument("--dry-run", action="store_true", help="Só mostra o plano")
+    p.add_argument("--dry-run", action="store_true",
+                   help="Só mostra o plano; com --resume, diz o que roda e o que é pulado")
     return p.parse_args(argv)
 
 
@@ -346,8 +395,16 @@ def main() -> None:
     steps = build_plan(PlanArgs(run_dir, args.seeds, args.budgets, args.arms, args.iters,
                                 args.data_dir, args.external))
     if args.dry_run:
-        for st in steps:
-            print(f"{st.id:<28} {'GPU' if st.gpu else 'CPU'}  → {st.output}")
+        gpu = {st.id: st.gpu for st in steps}
+        status = preview_plan(steps, run_dir, args.resume)
+        for sid, what in status:
+            print(f"{sid:<28} {'GPU' if gpu[sid] else 'CPU'}  {what}")
+        n_run = sum(what != "pula" for _, what in status)
+        n_gpu = sum(gpu[sid] for sid, what in status if what != "pula")
+        print(f"{n_run} de {len(status)} passos rodam ({n_gpu} na GPU), {len(status) - n_run} "
+              "pulados")
+        if not args.resume and (run_dir / "progress.tsv").exists():
+            print(f"AVISO: {run_dir} já existe; sem --resume, a execução recusa")
         return
     sys.exit(run_plan(steps, run_dir, args.resume))
 

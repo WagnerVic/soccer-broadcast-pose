@@ -118,7 +118,8 @@ def checkpoint_name() -> None:
 
     src = inspect.getsource(CheckpointHook)
     lines = [ln.strip() for ln in src.splitlines() if "best_ckpt_name" in ln and "=" in ln]
-    hook = CheckpointHook(by_epoch=False, interval=-1, save_best="PCK", save_last=False)
+    hook = CheckpointHook(by_epoch=False, interval=-1, save_best="PCK", rule="greater",
+                          save_last=False)
     detail = f"filename_tmpl={hook.filename_tmpl!r}; {lines[:1]}"
     check("CheckpointHook por iteração grava best_PCK_iter_N.pth",
           hook.filename_tmpl == "iter_{}.pth" and any("best_" in ln for ln in lines), detail)

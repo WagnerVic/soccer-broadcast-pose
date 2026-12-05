@@ -4,19 +4,19 @@
 # A retomada do run_arms.py compara o comando inteiro (caminho do Python, --data-dir,
 # --runs-root): o layout precisa ser idêntico em toda sessão, senão os passos são refeitos.
 #
-#   /content/football-orient-pose           clone da branch
+#   /content/football-orient-pose           clone no ref fixo da campanha (checkout_ref.sh)
 #   ├── .venv-mmpose/                       scripts/colab/setup_env.sh
 #   ├── data/3dsp/{train,test}/             de inputs/data_3dsp.zip, no disco local
 #   ├── data/raw/videos/brasil_selecao.mp4  de inputs/
 #   ├── yolo26x.pt                          de inputs/
 #   └── runs -> $DRIVE_ROOT/runs
 #
-# Pré-requisito: o Drive montado em /content/drive (célula Python, no notebook).
+# Pré-requisitos (célula de preparo do notebook): o Drive montado em /content/drive e o clone
+# já no ref da campanha (scripts/colab/checkout_ref.sh).
 # Uso: bash scripts/colab/prepare.sh   (variáveis abaixo podem vir do ambiente)
 set -euo pipefail
 
 REPO="${REPO:-/content/football-orient-pose}"
-BRANCH="${BRANCH:-feat/colab-runs}"
 DRIVE_ROOT="${DRIVE_ROOT:-/content/drive/MyDrive/amns-colab}"
 INPUTS="$DRIVE_ROOT/inputs"
 
@@ -25,14 +25,9 @@ for f in data_3dsp.zip yolo26x.pt brasil_selecao.mp4; do
     [ -f "$INPUTS/$f" ] || { echo "ERRO: falta $INPUTS/$f (scripts/colab/pack_inputs.sh)"; exit 2; }
 done
 
-if [ ! -d "$REPO/.git" ]; then
-    git clone -q -b "$BRANCH" https://github.com/WagnerVic/soccer-broadcast-pose.git "$REPO"
-fi
 cd "$REPO"
-git fetch -q origin "$BRANCH"
-git checkout -q "$BRANCH"
-git merge -q --ff-only "origin/$BRANCH"
-echo "[prepare] $BRANCH @ $(git rev-parse --short HEAD)"
+git merge-base --is-ancestor db296008a49730d3925acc740913aaa954659857 HEAD 2>/dev/null || {
+    echo "ERRO: o clone não está num ref da campanha (scripts/colab/checkout_ref.sh)"; exit 2; }
 
 bash scripts/colab/setup_env.sh
 

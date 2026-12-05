@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,7 +14,8 @@ SCRIPTS = ROOT / "scripts/colab"
 SEED_DIRS = ["seed_726553664"] + [f"seed_{s}" for s in range(1, 10)]
 
 
-@pytest.mark.parametrize("script", ["setup_env.sh", "prepare.sh", "pack_inputs.sh"])
+@pytest.mark.parametrize("script", ["setup_env.sh", "prepare.sh", "pack_inputs.sh",
+                                    "checkout_ref.sh"])
 def test_sintaxe_bash(script):
     subprocess.run(["bash", "-n", str(SCRIPTS / script)], check=True)
 
@@ -78,3 +81,72 @@ def test_prepare_exige_o_drive_montado(tmp_path):
     r = subprocess.run(["bash", str(SCRIPTS / "prepare.sh")], cwd=tmp_path,
                        capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
     assert r.returncode == 2 and "monte o Drive" in r.stdout
+
+
+# ── checkout_ref.sh ──────────────────────────────────────────────────────────────────────────
+
+
+def _git(cwd: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
+                          text=True).stdout.strip()
+
+
+def _commit(repo: Path, msg: str) -> str:
+    (repo / "f.txt").write_text(msg)
+    _git(repo, "add", "f.txt")
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", msg)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def origin(tmp_path):
+    """Remoto com: antes → base → campanha (tag ``camp``, branch ``main``); tag ``velha`` antes."""
+    src = tmp_path / "src"
+    src.mkdir()
+    _git(src, "init", "-q", "-b", "main")
+    old = _commit(src, "antes da base")
+    base = _commit(src, "base")
+    camp = _commit(src, "campanha")
+    _git(src, "tag", "camp", camp)
+    _git(src, "tag", "velha", old)
+    clone = tmp_path / "clone"
+    _git(tmp_path, "clone", "-q", str(src), str(clone))
+    return SimpleNamespace(src=src, clone=clone, base=base, camp=camp, old=old)
+
+
+def _checkout(o, ref: str) -> subprocess.CompletedProcess:
+    env = {"PATH": os.environ["PATH"], "BASE_COMMIT": o.base, "HOME": str(o.clone.parent)}
+    return subprocess.run(["bash", str(SCRIPTS / "checkout_ref.sh"), ref], cwd=o.clone,
+                          capture_output=True, text=True, env=env)
+
+
+def test_checkout_destaca_no_commit_da_tag(origin):
+    r = _checkout(origin, "camp")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert _git(origin.clone, "rev-parse", "HEAD") == origin.camp
+    assert _git(origin.clone, "branch", "--show-current") == ""  # destacado: não segue a branch
+    assert "tag camp" in r.stdout and "AVISO" not in r.stdout
+
+
+def test_checkout_ve_tag_movida_no_remoto(origin):
+    assert _checkout(origin, "camp").returncode == 0
+    novo = _commit(origin.src, "depois")
+    _git(origin.src, "tag", "-f", "camp", novo)
+    assert _checkout(origin, "camp").returncode == 0
+    assert _git(origin.clone, "rev-parse", "HEAD") == novo
+
+
+def test_checkout_aceita_branch_com_aviso(origin):
+    r = _checkout(origin, "main")
+    assert r.returncode == 0 and "AVISO" in r.stdout
+    assert _git(origin.clone, "rev-parse", "HEAD") == origin.camp
+
+
+def test_checkout_recusa_ref_sem_a_base(origin):
+    r = _checkout(origin, "velha")
+    assert r.returncode == 2 and "não contém" in r.stdout
+
+
+def test_checkout_recusa_ref_inexistente(origin):
+    r = _checkout(origin, "nada")
+    assert r.returncode == 2 and "não é tag nem branch" in r.stdout

@@ -44,9 +44,9 @@ torch.hub.download_url_to_file( \
 # numpy<2.0 re-pinado: o ABI do xtcocotools/mmdet quebra com numpy 2.x.
 RUN pip install --no-cache-dir ultralytics pycocotools "numpy<2.0"
 
-# Pseudo-rótulos (Épico #176): mistura de gaussianas do scikit-learn.
+# Pseudo-rótulos (Épico #176): mistura de gaussianas do scikit-learn, na versão do uv.lock.
 # Camada própria depois das anteriores, pelo mesmo motivo de cache; numpy<2.0 re-pinado.
-RUN pip install --no-cache-dir scikit-learn "numpy<2.0" && \
+RUN pip install --no-cache-dir scikit-learn==1.9.1 "numpy<2.0" && \
     python3 -c "import sklearn, numpy; print('sklearn', sklearn.__version__, 'numpy', numpy.__version__)"
 
 COPY . .

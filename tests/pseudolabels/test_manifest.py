@@ -71,3 +71,24 @@ def test_crops_from_dirs_for_unlabeled_images(tmp_path: Path) -> None:
     assert [c.key for c in crops] == ["brazil/00001/001", "brazil/00001/002",
                                       "brazil/00002/001", "brazil/00002/002"]
     assert (crops[0].width, crops[0].height) == (100, 120)
+
+
+def _item(kps, visible, w=100, h=200) -> dict:
+    return {"keypoints": kps, "visible": visible, "width": w, "height": h}
+
+
+def test_first_item_inside_skips_items_with_a_visible_joint_off_the_image() -> None:
+    inside = [[50.0, 100.0]] * 17
+    vis = [1] * 17
+    foot_out = [*inside[:16], [50.0, 200.0]]  # y = altura: já fora
+    right_out = [[100.0, 10.0], *inside[1:]]  # x = largura
+    left_out = [[-0.5, 10.0], *inside[1:]]
+    top_out = [[50.0, -0.5], *inside[1:]]
+    hidden_out = [[150.0, 100.0], *inside[1:]]  # fora, mas com máscara 0: não conta
+    items = [_item(foot_out, vis), _item(right_out, vis), _item(left_out, vis),
+             _item(top_out, vis), _item(inside, [0] * 17), _item(hidden_out, [0] + vis[1:]),
+             _item(inside, vis)]
+    assert M.first_item_inside(items) == 5
+    assert M.first_item_inside([_item([[99.9, 199.9]] * 17, vis)]) == 0
+    with pytest.raises(ValueError, match="nenhum item"):
+        M.first_item_inside(items[:5])

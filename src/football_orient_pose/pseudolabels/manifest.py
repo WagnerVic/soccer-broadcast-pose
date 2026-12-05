@@ -145,6 +145,22 @@ def data_info(item: dict, idx: int, flip_indices: list[int]) -> dict:
     )
 
 
+def first_item_inside(items: list[dict]) -> int:
+    """Índice do primeiro item com alguma articulação visível e todas as visíveis na imagem.
+
+    Uma articulação visível fora da imagem pode cair fora da entrada do modelo, e aí o
+    ``SimCCLabel`` zera o peso dela mesmo com máscara 1. Quem compara peso com máscara usa este.
+    """
+    for i, it in enumerate(items):
+        k = np.asarray(it["keypoints"], dtype=np.float64)
+        v = np.asarray(it["visible"]).astype(bool)
+        inside = ((k[:, 0] >= 0) & (k[:, 0] < it["width"])
+                  & (k[:, 1] >= 0) & (k[:, 1] < it["height"]))
+        if v.any() and inside[v].all():
+            return i
+    raise ValueError("nenhum item com todas as articulações visíveis dentro da imagem")
+
+
 def write_manifest(path: str | Path, items: list[dict], meta: dict | None = None) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

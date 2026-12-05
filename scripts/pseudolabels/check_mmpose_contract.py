@@ -11,8 +11,10 @@ Cada verificação imprime OK ou FALHOU e um detalhe; o script sai com código 1
 6. Com ``--checkpoint``: metainfo H3WB no checkpoint, ``flip_test`` desligável depois do
    ``init_model`` e ``predict_many`` igual ao ``predict``.
 7. Com ``--manifest``: o pipeline de treino gera ``keypoint_weights`` iguais à máscara do
-   manifesto, com e sem espelhamento. Se a máscara do primeiro item for simétrica, uma
-   articulação de um lado é zerada antes, para o espelhamento ter de trocar os lados.
+   manifesto, com e sem espelhamento. Usa o primeiro item com todas as articulações visíveis
+   dentro da imagem (uma de fora pode perder o peso no ``SimCCLabel`` sem haver defeito). Se a
+   máscara dele for simétrica, uma articulação de um lado é zerada antes, para o espelhamento
+   ter de trocar os lados.
 
 Uso (na 4090):
     make docker-run CMD="python scripts/pseudolabels/check_mmpose_contract.py \\
@@ -49,10 +51,12 @@ def versions() -> None:
     import mmcv
     import mmengine
     import mmpose
+    import sklearn
     import torch
 
     detail = (f"mmpose {mmpose.__version__}, mmengine {mmengine.__version__}, "
-              f"mmcv {mmcv.__version__}, torch {torch.__version__}, numpy {np.__version__}")
+              f"mmcv {mmcv.__version__}, torch {torch.__version__}, numpy {np.__version__}, "
+              f"scikit-learn {sklearn.__version__}")
     check("versões", True, detail)
 
 
@@ -166,7 +170,9 @@ def manifest_weights(manifest: Path, config: str) -> None:
     from mmengine.dataset import Compose
 
     from football_orient_pose.pseudolabels.dataset import ManifestPoseDataset
+    from football_orient_pose.pseudolabels.manifest import first_item_inside, read_manifest
 
+    idx = first_item_inside(read_manifest(manifest)[0])
     cfg = Config.fromfile(config)
     for prob in (0.0, 1.0):
         pipeline = []
@@ -177,7 +183,7 @@ def manifest_weights(manifest: Path, config: str) -> None:
                 t["prob"] = prob
             pipeline.append(t)
         ds = ManifestPoseDataset(ann_file=str(manifest), pipeline=[], test_mode=True)
-        info = ds[0]
+        info = ds[idx]
         vis = info["keypoints_visible"]
         if np.array_equal(vis[0], vis[0, H3WB_FLIP_INDICES]):
             # máscara simétrica não prova a troca de lados: zera uma articulação de um lado
@@ -186,7 +192,7 @@ def manifest_weights(manifest: Path, config: str) -> None:
         want = mask[H3WB_FLIP_INDICES] if prob == 1.0 else mask
         out = Compose(pipeline)(copy.deepcopy(info))
         got = out["data_samples"].gt_instance_labels.keypoint_weights.numpy()[0]
-        check(f"keypoint_weights = máscara do manifesto (flip prob {prob:.0f})",
+        check(f"keypoint_weights = máscara do manifesto (item {idx}, flip prob {prob:.0f})",
               np.array_equal(got, want), f"pesos {got.tolist()}")
 
 

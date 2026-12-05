@@ -40,6 +40,17 @@ def test_paired_t_depends_on_pairing() -> None:
     assert paired < 1e-4 < shuffled
 
 
+def test_paired_t_without_spread_is_not_finite() -> None:
+    a = np.array([0.53, 0.61, 0.77, 0.58, 0.69])
+    same = S.paired_t(a, a.copy())
+    assert np.isnan(same.t) and np.isnan(same.p) and same.mean_diff == 0
+    d = (a + 0.07) - a
+    assert 0 < d.std(ddof=1) < 1e-15  # 0,07 com arredondamento diferente em cada par
+    shifted = S.paired_t(a + 0.07, a)
+    assert shifted.t == np.inf and shifted.p == 0 and shifted.mean_diff == pytest.approx(0.07)
+    assert S.paired_t(a, a + 0.07).t == -np.inf
+
+
 def test_paired_t_rejects_single_pair() -> None:
     with pytest.raises(ValueError):
         S.paired_t(np.array([1.0]), np.array([0.5]))

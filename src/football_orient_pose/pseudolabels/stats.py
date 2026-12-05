@@ -21,16 +21,26 @@ class PairedTest:
     n: int
 
 
+ZERO_SD = 1e-12  # abaixo disso o desvio é arredondamento
+
+
 def paired_t(a: np.ndarray, b: np.ndarray) -> PairedTest:
-    """Teste t pareado bicaudal sobre as diferenças ``a − b`` (ex.: uma por semente)."""
+    """Teste t pareado bicaudal sobre as diferenças ``a − b`` (ex.: uma por semente).
+
+    Com desvio zero entre os pares, o t não é finito (NaN se a média também é zero, ±∞ se não) e
+    quem chama decide o que fazer.
+    """
     d = np.asarray(a, dtype=np.float64) - np.asarray(b, dtype=np.float64)
     if d.ndim != 1 or len(d) < 2:
         raise ValueError(f"precisa de pelo menos 2 pares, recebeu forma {d.shape}")
     n = len(d)
-    se = d.std(ddof=1) / np.sqrt(n)
-    t = d.mean() / se
+    sd, mean = d.std(ddof=1), d.mean()
+    if sd < ZERO_SD:
+        t = np.nan if abs(mean) < ZERO_SD else np.copysign(np.inf, mean)
+    else:
+        t = mean / (sd / np.sqrt(n))
     p = 2 * sps.t.sf(abs(t), n - 1)
-    return PairedTest(mean_diff=float(d.mean()), t=float(t), p=float(p), n=n)
+    return PairedTest(mean_diff=float(mean), t=float(t), p=float(p), n=n)
 
 
 def holm(pvals: list[float]) -> list[float]:

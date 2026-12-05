@@ -16,8 +16,9 @@ As 8 comparações são pareadas (t bicaudal), com Holm sobre as 8:
     Fp-F                   Fp contra F (ou contra o F2x, com ``--fp-reference F2x``)
 
 Uma comparação ainda sem dados entra no Holm com p = 1. Isso só aumenta os p ajustados das outras
-(é conservador), e a tabela sai marcada como provisória. O intervalo de 95% vem do bootstrap dos
-clipes de teste, sobre as médias das sementes.
+(é conservador), e a tabela sai marcada como provisória. Uma comparação com a mesma diferença em
+todas as sementes (desvio zero) não tem t nem p: fica ``degenerada`` e também entra com p = 1. O
+intervalo de 95% vem do bootstrap dos clipes de teste, sobre as médias das sementes.
 
 Uso:
     python scripts/pseudolabels/compare_arms.py --run-dir runs/<run> \\
@@ -44,6 +45,7 @@ from test_time_mode import load_pair
 from football_orient_pose.pseudolabels.density import pose_mode
 from football_orient_pose.pseudolabels.scoring import joint_hits, per_clip_mean, summarize
 from football_orient_pose.pseudolabels.stats import (
+    PairedTest,
     bootstrap_clips,
     bootstrap_statistic,
     holm,
@@ -53,6 +55,8 @@ from football_orient_pose.pseudolabels.stats import (
 
 N_COMPARISONS = 8
 ALPHA = 0.05
+UNSTABLE_GAP = 0.01  # F − A abaixo de 1 pp numa semente: a fração dela explode
+UNSTABLE_SHARE = 0.25  # ou abaixo de ¼ da mediana das sementes no mesmo L: ela domina a média
 FULL_ARMS = ("F", "F2x", "Fp")
 COLUMNS = ["id", "comparison", "pairing", "n", "unit", "mean_diff", "t", "p",
            "p_holm", "significant", "ci_low", "ci_high", "status"]
@@ -132,10 +136,16 @@ def _clip_mean(arm: dict[int, ArmRun], seeds: list[int]) -> np.ndarray:
 
 
 def _row(cid, label, pairing, unit, n, t=None, ci=None, status="ok") -> dict:
+    tt = p = None
+    if t is not None:
+        if np.isfinite(t.t):
+            tt, p = t.t, t.p
+        else:  # desvio zero entre os pares: o t é 0/0 ou ±∞ e o p não quer dizer nada
+            status = "degenerada"
     return {"id": cid, "comparison": label, "pairing": pairing, "n": n,
-            "unit": unit, "mean_diff": t.mean_diff if t else None, "t": t.t if t else None,
-            "p": t.p if t else None, "ci_low": ci.low if ci else None,
-            "ci_high": ci.high if ci else None, "status": status}
+            "unit": unit, "mean_diff": t.mean_diff if t else None, "t": tt, "p": p,
+            "ci_low": ci.low if ci else None, "ci_high": ci.high if ci else None,
+            "status": status}
 
 
 def compare_pair(cid, label, x, y, same_seeds: bool = True) -> dict:
@@ -157,17 +167,34 @@ def _fraction_gap(c5, a5, c15, a15, f):
     return (c5 - a5) / (f - a5) - (c15 - a15) / (f - a15)
 
 
+def _mean_fraction_gap(*means):
+    """Média entre sementes da diferença de frações; as entradas vêm de 5 em 5, uma semente."""
+    return np.mean([_fraction_gap(*means[i:i + 5]) for i in range(0, len(means), 5)], axis=0)
+
+
+def _unstable(gap: np.ndarray) -> bool:
+    """F − A de alguma semente abaixo de 1 pp ou de ¼ da mediana das sementes (num mesmo L)."""
+    return bool((gap < max(UNSTABLE_GAP, UNSTABLE_SHARE * float(np.median(gap)))).any())
+
+
 def compare_fraction(cid, label, c50, a50, c150, a150, f) -> dict:
-    """Fração recuperada com L=50 menos a com L=150, pareada por semente."""
-    seeds = _common(c50, a50, c150, a150, f)
+    """Fração recuperada com o L menor menos a com o L maior, pareada por semente.
+
+    O Δ, o t e o IC usam o mesmo estimador: a fração de cada semente e depois a média entre as
+    sementes. O IC reamostra os clipes e recalcula a fração de cada semente. Fica ``instável`` se,
+    em algum dos dois L, uma semente tiver F − A pequeno demais (``_unstable``).
+    """
+    arms = (c50, a50, c150, a150, f)
+    seeds = _common(*arms)
     if len(seeds) < 2:
         return _row(cid, label, "semente", "fração", len(seeds), status="faltando")
     fr50 = recovered_fraction(_pck(c50, seeds), _pck(a50, seeds), _pck(f, seeds))
     fr150 = recovered_fraction(_pck(c150, seeds), _pck(a150, seeds), _pck(f, seeds))
     t = paired_t(fr50, fr150)
-    ci = bootstrap_statistic([_clip_mean(x, seeds) for x in (c50, a50, c150, a150, f)],
-                             _fraction_gap)
-    return _row(cid, label, "semente", "fração", len(seeds), t, ci)
+    ci = bootstrap_statistic([x[s].per_clip for s in seeds for x in arms], _mean_fraction_gap)
+    unstable = any(_unstable(_pck(f, seeds) - _pck(a, seeds)) for a in (a50, a150))
+    status = "instável" if unstable else "ok"
+    return _row(cid, label, "semente", "fração", len(seeds), t, ci, status)
 
 
 def from_test_time_mode(cid, label, path: Path | None) -> dict:
@@ -177,8 +204,8 @@ def from_test_time_mode(cid, label, path: Path | None) -> dict:
     j = json.loads(Path(path).read_text())  # caminho errado dá erro, não "faltando"
     t, ci = j["paired_t"], j["bootstrap"]
     pairing = {"model": "modelo", "seed": "semente"}[j["pair_by"]]
-    return {**_row(cid, label, pairing, "pp", t["n"]),
-            "mean_diff": t["mean_diff"], "t": t["t"], "p": t["p"],
+    paired = PairedTest(t["mean_diff"], t["t"], t["p"], t["n"])
+    return {**_row(cid, label, pairing, "pp", t["n"], paired),
             "ci_low": ci["low"], "ci_high": ci["high"]}
 
 
@@ -207,13 +234,14 @@ def build_comparisons(arms: dict[str, dict[int, ArmRun]], fm_dfull: Path | None,
 
 
 def apply_holm(rows: list[dict]) -> None:
-    """Holm sobre as 8; as que faltam entram com p = 1 e ficam sem p ajustado."""
+    """Holm sobre as 8; as sem p válido entram com p = 1 e ficam sem p ajustado."""
     if len(rows) != N_COMPARISONS:
         raise ValueError(f"esperava {N_COMPARISONS} comparações, recebeu {len(rows)}")
-    adj = holm([1.0 if r["p"] is None else r["p"] for r in rows])
-    for r, a in zip(rows, adj):
-        r["p_holm"] = None if r["p"] is None else a
-        r["significant"] = None if r["p"] is None else bool(a < ALPHA)
+    valid = [r["p"] is not None and bool(np.isfinite(r["p"])) for r in rows]
+    adj = holm([r["p"] if ok else 1.0 for r, ok in zip(rows, valid)])
+    for r, a, ok in zip(rows, adj, valid):
+        r["p_holm"] = a if ok else None
+        r["significant"] = bool(a < ALPHA) if ok else None
 
 
 # ── descritivo ───────────────────────────────────────────────────────────────────────────────
@@ -244,7 +272,8 @@ def fraction_table(arms: dict[str, dict[int, ArmRun]], budgets: list[int]) -> li
             fr = recovered_fraction(_pck(x, seeds), _pck(a, seeds), _pck(f, seeds))
             out.append({"arm": arm, "budget": b, "n_seeds": len(seeds),
                         "mean": float(fr.mean()),
-                        "sd": float(fr.std(ddof=1)) if len(fr) > 1 else 0.0})
+                        "sd": float(fr.std(ddof=1)) if len(fr) > 1 else 0.0,
+                        "per_seed": {str(s): float(v) for s, v in zip(seeds, fr)}})
     return out
 
 
@@ -268,15 +297,25 @@ def write_outputs(rows, arm_rows, frac_rows, out_dir: Path) -> list[Path]:
         w.writeheader()
         w.writerows(rows)
 
-    provisional = any(r["status"] != "ok" for r in rows)
+    provisional = any(r["status"] in ("faltando", "incompleta") for r in rows)
     lines = ["# Comparação dos braços no teste", ""]
-    missing = ", ".join(r["id"] for r in rows if r["status"] == "faltando")
-    partial = ", ".join(r["id"] for r in rows if r["status"] == "incompleta")
-    if missing:
-        lines += [f"**Provisório:** faltam {missing}. Elas entram no Holm com p = 1, então os p "
-                  "ajustados abaixo só podem diminuir quando chegarem.", ""]
-    if partial:
-        lines += [f"**Provisório:** {partial} ainda não têm todas as sementes dos dois lados.", ""]
+    ids = {st: ", ".join(r["id"] for r in rows if r["status"] == st)
+           for st in ("faltando", "incompleta", "degenerada", "instável")}
+    if ids["faltando"]:
+        lines += [f"**Provisório:** faltam {ids['faltando']}. Elas entram no Holm com p = 1, "
+                  "então os p ajustados abaixo só podem diminuir quando chegarem.", ""]
+    if ids["incompleta"]:
+        lines += [f"**Provisório:** {ids['incompleta']} ainda não têm todas as sementes dos dois "
+                  "lados.", ""]
+    if ids["degenerada"]:
+        lines += [f"**Atenção:** {ids['degenerada']} têm a mesma diferença em todas as sementes "
+                  "(desvio zero), então não há t nem p, e entram no Holm com p = 1. Confira se os "
+                  "dois lados não leem o mesmo arquivo.", ""]
+    if ids["instável"]:
+        lines += [f"**Atenção:** em {ids['instável']}, F − A de alguma semente ficou abaixo de "
+                  f"{100 * UNSTABLE_GAP:.0f} pp ou de {UNSTABLE_SHARE:.2f} da mediana das sementes "
+                  "do mesmo L. A fração dessa semente pesa demais no Δ, no t e no IC; veja a "
+                  "coluna \"por semente\" da fração recuperada.", ""]
     lines += ["## Braços (média ± desvio entre sementes)", "",
               "| braço | sementes | PCK@0,2 (%) | PCK@0,1 diagonal (%) | erro (px) |",
               "|---|---|---|---|---|"]
@@ -285,10 +324,11 @@ def write_outputs(rows, arm_rows, frac_rows, out_dir: Path) -> list[Path]:
         lines.append(f"| {r['arm']} | {r['n_seeds']} | {100 * p[0]:.2f} ± {100 * p[1]:.2f} | "
                      f"{100 * d[0]:.2f} ± {100 * d[1]:.2f} | {e[0]:.2f} ± {e[1]:.2f} |")
     lines += ["", "## Fração recuperada de A até F (sem teste)", "",
-              "| braço | L | sementes | fração |", "|---|---|---|---|"]
+              "| braço | L | sementes | fração | por semente |", "|---|---|---|---|---|"]
     for r in frac_rows:
+        per_seed = "; ".join(f"{s}: {v:.2f}" for s, v in r["per_seed"].items())
         lines.append(f"| {r['arm']} | {r['budget']} | {r['n_seeds']} | "
-                     f"{r['mean']:.3f} ± {r['sd']:.3f} |")
+                     f"{r['mean']:.3f} ± {r['sd']:.3f} | {per_seed} |")
     lines += ["", "## As 8 comparações (t pareado bicaudal, Holm sobre as 8)", "",
               "| id | comparação | pareado por | n | Δ | IC 95% (bootstrap dos clipes) | t | p | "
               "p Holm | significativa |",

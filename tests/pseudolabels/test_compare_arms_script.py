@@ -116,12 +116,103 @@ def test_fraction_comparison_is_per_seed(run) -> None:
     assert fr["unit"] == "fração"
     assert fr["mean_diff"] == pytest.approx((fr50 - fr150).mean())
     assert fr["p"] == pytest.approx(sps.ttest_rel(fr50, fr150).pvalue)
-    assert fr["ci_low"] < fr["mean_diff"] < fr["ci_high"]
-    clips = [np.mean([arms[k][s].per_clip for s in SEEDS], axis=0)
+    assert fr["ci_low"] < fr["mean_diff"] < fr["ci_high"] and fr["status"] == "ok"
+    # o IC usa o mesmo estimador do Δ: a fração de cada semente, depois a média das sementes
+    clips = [arms[k][s].per_clip for s in SEEDS
              for k in ("C-L50", "A-L50", "C-L150", "A-L150", "F")]
-    ci = bootstrap_statistic(clips, lambda c5, a5, c15, a15, ff:
-                             (c5 - a5) / (ff - a5) - (c15 - a15) / (ff - a15))
+
+    def per_seed(*m):
+        return np.mean([(m[i] - m[i + 1]) / (m[i + 4] - m[i + 1])
+                        - (m[i + 2] - m[i + 3]) / (m[i + 4] - m[i + 3])
+                        for i in range(0, len(m), 5)], axis=0)
+
+    ci = bootstrap_statistic(clips, per_seed)
     assert (fr["ci_low"], fr["ci_high"]) == pytest.approx((ci.low, ci.high))
+    assert ci.mean_diff == pytest.approx(fr["mean_diff"])  # clipes do mesmo tamanho
+
+
+def _shifted(run: "ArmRun", delta: float):  # noqa: F821
+    return type(run)({**run.summary, "pck_02": run.summary["pck_02"] + delta}, run.clips,
+                     run.per_clip + delta)
+
+
+def _gap_status(mod, run, budget: int, gap: float) -> str:
+    """Status da fração com F − A = ``gap`` na semente 4 de um L; as outras ficam como estão."""
+    arms = mod.load_all(run, list(SEEDS), [50, 150])
+    arms[f"A-L{budget}"][4] = _shifted(arms["F"][4], -gap)
+    return mod.build_comparisons(arms, None)[4]["status"]
+
+
+def test_fraction_with_a_almost_at_f_is_flagged_unstable(run, tmp_path) -> None:
+    mod = _load()
+    arms = mod.load_all(run, list(SEEDS), [50, 150])
+    arms["A-L50"][4] = _shifted(arms["F"][4], -0.005)  # F − A = 0,5 pp na semente 4
+    rows = mod.build_comparisons(arms, None)
+    fr = rows[4]
+    assert fr["status"] == "instável" and fr["p"] is not None and fr["p_holm"] is not None
+    assert fr["ci_low"] <= fr["mean_diff"] <= fr["ci_high"]
+    frac = mod.fraction_table(arms, [50, 150])
+    paths = mod.write_outputs(rows, mod.arm_table(arms), frac, tmp_path / "out")
+    md = paths[1].read_text()
+    assert "frac-C-L50-L150, F − A de alguma semente ficou abaixo de 1 pp ou de 0.25" in md
+    assert "faltam Fm-F-DFULL" in md and json.loads(paths[2].read_text())["provisional"]
+    # a fração de cada semente fica à vista, e a 4 é a que domina
+    c50 = next(r for r in frac if (r["arm"], r["budget"]) == ("C", 50))
+    expected = (_pcks(arms, "C-L50") - _pcks(arms, "A-L50")) / (_pcks(arms, "F") -
+                                                                 _pcks(arms, "A-L50"))
+    assert list(c50["per_seed"].values()) == pytest.approx(expected)
+    assert max(c50["per_seed"], key=lambda k: abs(c50["per_seed"][k])) == "4"
+    assert "4: " + format(c50["per_seed"]["4"], ".2f") in md
+
+
+def test_unstable_seed_is_judged_against_the_median_of_its_budget(run) -> None:
+    # folgas F − A do teste: ~30 pp em L=50 e ~20 pp em L=150
+    mod = _load()
+    assert _gap_status(mod, run, 50, 0.02) == "instável"  # 2 pp: acima de 1 pp, mas domina
+    q50 = mod.UNSTABLE_SHARE * 0.302  # mediana das 5 em L=50 com a semente 4 baixa
+    assert _gap_status(mod, run, 50, 0.9 * q50) == "instável"
+    assert _gap_status(mod, run, 50, 1.1 * q50) == "ok"
+    # 5,5 pp em L=150 passa (¼ de ~20 pp); com a mediana dos dois L juntos, não passaria
+    assert _gap_status(mod, run, 150, 0.055) == "ok"
+    assert _gap_status(mod, run, 150, 0.04) == "instável"
+    assert _gap_status(mod, run, 50, -0.10) == "instável"  # A acima do F
+    arms = mod.load_all(run, list(SEEDS), [50, 150])
+    for s in SEEDS:  # todas a 0,8 pp: o ¼ da mediana não pega, o piso de 1 pp pega
+        arms["A-L150"][s] = _shifted(arms["F"][s], -0.008 - 0.0001 * s)
+    assert mod.build_comparisons(arms, None)[4]["status"] == "instável"
+
+
+@pytest.mark.parametrize("delta", [0.0, 0.07])  # diferenças todas 0 (t = 0/0) ou constantes (∞)
+def test_zero_spread_between_seeds_is_degenerate(run, tmp_path, delta) -> None:
+    mod = _load()
+    arms = mod.load_all(run, list(SEEDS), [50, 150])
+    arms["Fp"] = {s: _shifted(r, delta) for s, r in arms["F"].items()}
+    rows = mod.build_comparisons(arms, _fm_json(tmp_path / "fm.json"))
+    fp = rows[7]
+    assert fp["status"] == "degenerada" and fp["mean_diff"] == pytest.approx(delta)
+    assert fp["t"] is None and fp["p"] is None and fp["p_holm"] is None
+    assert fp["significant"] is None
+    raw = [r["p"] for r in rows[:7]] + [1.0]
+    assert [r["p_holm"] for r in rows[:7]] == pytest.approx(holm(raw)[:7])
+    paths = mod.write_outputs(rows, mod.arm_table(arms), mod.fraction_table(arms, [50, 150]),
+                              tmp_path / "out")
+    assert "**Atenção:** Fp-F têm a mesma diferença" in paths[1].read_text()
+    assert json.loads(paths[2].read_text())["provisional"] is False
+
+
+def test_holm_takes_a_non_finite_p_as_one(tmp_path) -> None:
+    mod = _load()
+    rows = [{"p": p} for p in (float("nan"), 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007)]
+    mod.apply_holm(rows)
+    assert rows[0]["p_holm"] is None and rows[0]["significant"] is None
+    assert [r["p_holm"] for r in rows[1:]] == pytest.approx(holm([1.0] + [r["p"] for r in
+                                                                         rows[1:]])[1:])
+    fm = _fm_json(tmp_path / "fm.json")
+    j = json.loads(fm.read_text())
+    j["paired_t"].update(t=float("nan"), p=float("nan"))
+    fm.write_text(json.dumps(j))
+    row = mod.from_test_time_mode("Fm-F-DFULL", "x", fm)
+    assert row["status"] == "degenerada" and row["p"] is None and row["mean_diff"] == 0.004
 
 
 def test_shuffling_the_seed_pairing_changes_p(run) -> None:

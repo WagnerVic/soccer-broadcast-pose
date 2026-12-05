@@ -2,6 +2,10 @@
 """Confere, dentro do Docker de fine-tuning, o que o código de pseudo-rótulos supõe do MMPose.
 
 Cada verificação imprime OK ou FALHOU e um detalhe; o script sai com código 1 se alguma falhar.
+As comparações numéricas entre dois caminhos de cálculo (``predict_many`` contra ``predict``)
+não falham: acima da tolerância viram AVISO, com a diferença, e a rodada segue. A diferença ali
+depende da placa (o TF32 da A100/4090 arredonda diferente em lote e uma a uma), não do código.
+Tudo vai para ``--report-dir`` (``runs/contrato_mmpose``, no Drive), um JSON por execução.
 
 1. Versões instaladas (o Dockerfile não fixa a do mmpose).
 2. O ``SimCCLabel`` copia a visibilidade para o peso: máscara 0/1 vira peso 0/1.
@@ -25,8 +29,10 @@ from __future__ import annotations
 
 import argparse
 import inspect
+import json
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -39,12 +45,41 @@ register_all_modules()
 
 from football_orient_pose.utils.keypoint_mapping import H3WB_COMPUTED_IDS, H3WB_FLIP_INDICES
 
-RESULTS: list[tuple[str, bool, str]] = []
+RESULTS: list[tuple[str, str, str]] = []   # (nome, OK | FALHOU | AVISO, detalhe)
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
-    RESULTS.append((name, bool(ok), detail))
-    print(f"[{'OK' if ok else 'FALHOU'}] {name}" + (f" — {detail}" if detail else ""))
+    _record(name, "OK" if ok else "FALHOU", detail)
+
+
+def compare(name: str, got: np.ndarray, want: np.ndarray, atol: float = 1e-3) -> None:
+    """Dois caminhos do mesmo cálculo: acima de ``atol`` é AVISO (com a diferença), não falha."""
+    diff = float(np.abs(np.asarray(got) - np.asarray(want)).max())
+    _record(name, "OK" if diff <= atol else "AVISO", f"máx |Δ| = {diff:.2e}")
+
+
+def _record(name: str, status: str, detail: str) -> None:
+    RESULTS.append((name, status, detail))
+    print(f"[{status}] {name}" + (f" — {detail}" if detail else ""))
+
+
+def write_report(report_dir: Path) -> Path:
+    """Um JSON por execução, com a placa e cada verificação (avisos incluídos)."""
+    import torch
+
+    gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+    report_dir.mkdir(parents=True, exist_ok=True)
+    path = report_dir / f"{datetime.now():%Y%m%d_%H%M%S}_{gpu.replace(' ', '_')}.json"
+    path.write_text(json.dumps(
+        {"gpu": gpu, "verificacoes": [{"nome": n, "status": s, "detalhe": d}
+                                      for n, s, d in RESULTS]}, indent=2, ensure_ascii=False))
+    print(f"relatório → {path}")
+    return path
+
+
+def exit_code() -> int:
+    """1 se alguma verificação FALHOU; AVISO não conta."""
+    return 1 if any(s == "FALHOU" for _, s, _ in RESULTS) else 0
 
 
 def versions() -> None:
@@ -142,10 +177,8 @@ def model_checks(checkpoint: str, config: str, device: str, image: Path | None) 
     imgs = [cv2.imread(str(image))]
     imgs.append(cv2.resize(imgs[0], (100, 134)))  # um recorte alto, como os 801 do 3DSP
     with_flip = [est.predict(i) for i in imgs]
-    many_flip = est.predict_many(imgs)
-    check("predict_many = predict (com espelhamento)",
-          np.allclose(many_flip, np.stack(with_flip), atol=1e-3),
-          f"máx |Δ| = {np.abs(many_flip - np.stack(with_flip)).max():.2e}")
+    compare("predict_many = predict (com espelhamento)", est.predict_many(imgs),
+            np.stack(with_flip))
 
     single = RTMPoseFinetunedEstimator(checkpoint, config, device=device, flip_test=False)
     check("flip_test=False desliga o espelhamento", not single.flip_test,
@@ -153,9 +186,8 @@ def model_checks(checkpoint: str, config: str, device: str, image: Path | None) 
     no_flip = [single.predict(i) for i in imgs]
     diff = float(np.abs(np.stack(no_flip) - np.stack(with_flip))[..., :2].max())
     check("passada simples difere da combinada", diff > 1e-3, f"máx |Δ| = {diff:.3f} px")
-    many = single.predict_many(imgs)
-    check("predict_many = predict (passada simples)", np.allclose(many, np.stack(no_flip),
-                                                                 atol=1e-3))
+    compare("predict_many = predict (passada simples)", single.predict_many(imgs),
+            np.stack(no_flip))
 
     batch = [imgs[0]] * 768
     t0 = time.time()
@@ -204,6 +236,7 @@ def main() -> None:
     p.add_argument("--image", type=Path, default=None)
     p.add_argument("--manifest", type=Path, default=None, help="Manifesto com máscara parcial")
     p.add_argument("--device", default="cuda", choices=["cuda", "cpu"])
+    p.add_argument("--report-dir", type=Path, default=Path("runs/contrato_mmpose"))
     args = p.parse_args()
 
     versions()
@@ -216,9 +249,11 @@ def main() -> None:
     if args.manifest:
         manifest_weights(args.manifest, args.config)
 
-    failed = [n for n, ok, _ in RESULTS if not ok]
-    print(f"\n{len(RESULTS) - len(failed)}/{len(RESULTS)} verificações OK")
-    sys.exit(1 if failed else 0)
+    counts = {s: sum(1 for _, st, _ in RESULTS if st == s) for s in ("OK", "AVISO", "FALHOU")}
+    print(f"\n{counts['OK']} OK, {counts['AVISO']} avisos, {counts['FALHOU']} falhas "
+          f"em {len(RESULTS)} verificações")
+    write_report(args.report_dir)
+    sys.exit(exit_code())
 
 
 if __name__ == "__main__":

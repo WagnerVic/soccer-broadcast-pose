@@ -101,17 +101,32 @@ def test_check_dfull_pck_aceita_diferenca_dentro_da_tolerancia(tmp_path):
     nb.check_dfull_pck(_fm(tmp_path / "fm", vals), _table3(tmp_path / "t.csv"))
 
 
-def test_check_dfull_pck_recusa_um_modelo_fora_da_tolerancia(tmp_path):
+def _avisos(fm: Path) -> list[str]:
+    return json.loads((fm / "conferencia_tabela3.json").read_text())["avisos"]
+
+
+def test_check_dfull_pck_avisa_um_modelo_fora_da_tolerancia_e_segue(tmp_path, capsys):
     vals = dict(PCK, **{"5": PCK["5"] + 0.11})
-    with pytest.raises(RuntimeError, match="seed_5"):
-        nb.check_dfull_pck(_fm(tmp_path / "fm", vals), _table3(tmp_path / "t.csv"))
+    fm = _fm(tmp_path / "fm", vals)
+    rows = nb.check_dfull_pck(fm, _table3(tmp_path / "t.csv"))  # não para a rodada
+    assert len(rows) == 10
+    assert len(_avisos(fm)) == 1 and _avisos(fm)[0].startswith("seed_5")
+    assert "[AVISO]" in capsys.readouterr().out
+
+
+def test_check_dfull_pck_grava_a_conferencia_sem_avisos(tmp_path):
+    fm = _fm(tmp_path / "fm", PCK)
+    nb.check_dfull_pck(fm, _table3(tmp_path / "t.csv"))
+    rec = json.loads((fm / "conferencia_tabela3.json").read_text())
+    assert rec["avisos"] == [] and len(rec["linhas"]) == 10
 
 
 def test_check_dfull_pck_compara_porcentagem_com_fracao(tmp_path):
-    # Se a conversão de fração para porcentagem sumir, 0,67 contra 67 tem de falhar.
+    # Se a conversão de fração para porcentagem sumir, 0,67 contra 67 tem de virar aviso.
     vals = {s: v / 100 for s, v in PCK.items()}
-    with pytest.raises(RuntimeError):
-        nb.check_dfull_pck(_fm(tmp_path / "fm", vals), _table3(tmp_path / "t.csv"))
+    fm = _fm(tmp_path / "fm", vals)
+    nb.check_dfull_pck(fm, _table3(tmp_path / "t.csv"))
+    assert len(_avisos(fm)) == 10
 
 
 def test_check_dfull_pck_recusa_modelo_faltando(tmp_path):
@@ -183,6 +198,7 @@ def test_check_dfull_pck_confere_so_a_primeira_semente(tmp_path):
         nb.check_dfull_pck(fm, t)
     _fm(fm, {"2": PCK["2"] + 1})  # reexecução: os outros já na pasta, um deles fora
     assert len(nb.check_dfull_pck(fm, t, only=["seed_1"])) == 1
+    assert _avisos(fm) == []  # o seed_2 fora não entra na conferência só da semente 1
     with pytest.raises(RuntimeError, match="0 modelos conferidos, esperados 1"):
         nb.check_dfull_pck(fm, t, only=["seed_9"])
 

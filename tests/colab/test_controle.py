@@ -82,6 +82,23 @@ def test_dp_igual_ao_limiar_nao_pede_sementes(tmp_path):
 # ── campanha com papermill falso ────────────────────────────────────────────────────────────
 
 
+def papermill_params(cmd: list[str]) -> dict:
+    """Os parâmetros como o papermill os injeta: "-r" cru, "-p" com o tipo adivinhado."""
+    def guess(v: str):
+        if v in ("True", "False", "None"):
+            return {"True": True, "False": False, "None": None}[v]
+        for cast in (int, float):
+            try:
+                return cast(v)
+            except ValueError:
+                pass
+        return v
+
+    return {cmd[i + 1]: (guess(cmd[i + 2]) if c == "-p" else cmd[i + 2])
+            for i, c in enumerate(cmd) if c in ("-p", "-r")}
+
+
+
 class FakeNotebooks:
     """Imita o que cada notebook grava. ``fail`` = chaves de notebook/modo que falham."""
 
@@ -92,7 +109,7 @@ class FakeNotebooks:
 
     def __call__(self, cmd: list[str]) -> int:
         nb = Path(cmd[cmd.index("-m") + 2]).name
-        params = {cmd[i + 1]: cmd[i + 2] for i, c in enumerate(cmd) if c == "-p"}
+        params = papermill_params(cmd)
         self.calls.append((nb, params))
         tag = f"{nb}:{params.get('MODO', '')}"
         if tag in self.fail or nb in self.fail:
@@ -226,7 +243,7 @@ def test_papermill_recebe_cada_parametro(tmp_path):
     assert cmd[cmd.index("-m") + 1] == "papermill"
     assert cmd[cmd.index("--cwd") + 1] == "/r"
     i = cmd.index("MODO")
-    assert cmd[i - 1] == "-p" and cmd[i + 1] == "fumaça"
+    assert cmd[i - 1] == "-r" and cmd[i + 1] == "fumaça"
     j = cmd.index("SEEDS_L50_EXTRA")
     assert cmd[j + 1] == ""
 
@@ -242,3 +259,10 @@ def test_notebooks_rodam_sem_o_backend_inline_do_colab(monkeypatch):
     env = C.runner_env()
     assert env["MPLBACKEND"] == "Agg"
     assert env["OUTRA"] == "fica"
+
+
+def test_semente_unica_chega_ao_notebook_como_texto(tmp_path):
+    cmd = C.papermill_cmd(Path("/r"), "02_piloto_A_F.ipynb", tmp_path / "o.ipynb",
+                          {"SEEDS": "1", "SESSAO": "2", "ITERS": 7500, "PODAR": False})
+    p = papermill_params(cmd)
+    assert p == {"SEEDS": "1", "SESSAO": "2", "ITERS": 7500, "PODAR": False}

@@ -140,8 +140,10 @@ class State:
 def papermill_cmd(repo: Path, notebook: str, out: Path, params: dict) -> list[str]:
     cmd = [sys.executable, "-m", "papermill", str(repo / "notebooks" / "colab" / notebook),
            str(out), "--cwd", str(repo), "--log-output", "--no-progress-bar"]
+    # O "-p" do papermill adivinha o tipo: "1" vira int e quebra o .split() das sementes.
+    # Texto vai cru ("-r"); só números e booleanos passam pelo "-p".
     for k, v in params.items():
-        cmd += ["-p", k, str(v)]
+        cmd += ["-r" if isinstance(v, str) else "-p", k, str(v)]
     return cmd
 
 

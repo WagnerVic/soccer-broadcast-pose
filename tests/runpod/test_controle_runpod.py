@@ -24,6 +24,7 @@ def _load(name: str, rel: str):
 R = _load("controle_runpod", "scripts/runpod/controle_runpod.py")
 FP = _load("fp_externo", "scripts/runpod/fp_externo.py")
 PI = _load("piloto", "scripts/runpod/piloto.py")
+papermill_params = _load("test_controle_colab", "tests/colab/test_controle.py").papermill_params
 
 
 def _sel(path: Path, pp: float) -> None:
@@ -53,7 +54,7 @@ class Fake:
 
         if "papermill" in cmd:
             nb = Path(cmd[cmd.index("-m") + 2]).name
-            params = {cmd[i + 1]: cmd[i + 2] for i, c in enumerate(cmd) if c == "-p"}
+            params = papermill_params(cmd)
             key = f"{nb}:{params.get('MODO', '')}"
         elif cmd[1].endswith("piloto.py"):
             params = {k: arg(f"--{k}") for k in ("run", "seed", "budgets", "iters")}

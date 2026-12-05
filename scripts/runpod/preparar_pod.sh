@@ -12,12 +12,13 @@
 # Pré-requisito: um remote do rclone com acesso à pasta amns-colab (o RCLONE_REMOTE abaixo),
 # configurado por você no pod (rclone config) ou com o seu rclone.conf copiado para ele.
 # Uso (no pod, imagem pytorch/pytorch:2.4.0-cuda12.1-cudnn9-devel ou -runtime):
-#   bash preparar_pod.sh <tag>
+#   SEED=2 bash preparar_pod.sh <tag>
 set -euo pipefail
 
 REF="${1:?uso: preparar_pod.sh <tag da campanha>}"
 REMOTE="${RCLONE_REMOTE:-gdrive:amns-colab}"
-RUN="${RUN:-20261205_runpod_1semente}"
+SEED="${SEED:-2}"   # a do pod; o Colab do colega roda a 1
+RUN="20261205_1semente_s$SEED"
 DR=/content/drive/MyDrive/amns-colab
 REPO=/content/football-orient-pose
 
@@ -46,5 +47,5 @@ pip install -q papermill ipykernel numpy
 python -m ipykernel install --user --name python3 > /dev/null
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 echo "[pod] pronto. Agora, em duas sessões do tmux:"
-echo "  bash $REPO/scripts/runpod/sincronizar_drive.sh"
-echo "  python $REPO/scripts/runpod/controle_runpod.py --repo $REPO --ref $REF"
+echo "  SEED=$SEED bash $REPO/scripts/runpod/sincronizar_drive.sh  (se ainda não)"
+echo "  python $REPO/scripts/runpod/controle_runpod.py --repo $REPO --ref $REF --seed $SEED"

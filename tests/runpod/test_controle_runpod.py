@@ -23,6 +23,7 @@ def _load(name: str, rel: str):
 
 R = _load("controle_runpod", "scripts/runpod/controle_runpod.py")
 FP = _load("fp_externo", "scripts/runpod/fp_externo.py")
+PI = _load("piloto", "scripts/runpod/piloto.py")
 
 
 def _sel(path: Path, pp: float) -> None:
@@ -38,30 +39,45 @@ class Fake:
         self.run_dir, self.pilot, self.gate, self.fail = run_dir, pilot, gate, fail
         self.calls: list[tuple[str, dict]] = []
 
+    def _campaign(self, cp: dict) -> bool:
+        path = self.run_dir / "campanha.json"
+        if path.exists() and json.loads(path.read_text())["params"] != cp:
+            return False  # o campaign() do nb.py para na divergência
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"params": cp}))
+        return True
+
     def __call__(self, cmd: list[str]) -> int:
+        def arg(flag):
+            return cmd[cmd.index(flag) + 1]
+
         if "papermill" in cmd:
             nb = Path(cmd[cmd.index("-m") + 2]).name
             params = {cmd[i + 1]: cmd[i + 2] for i, c in enumerate(cmd) if c == "-p"}
             key = f"{nb}:{params.get('MODO', '')}"
+        elif cmd[1].endswith("piloto.py"):
+            params = {k: arg(f"--{k}") for k in ("run", "seed", "budgets", "iters")}
+            key = "piloto"
         else:
-            params = {"so_comparacao": "--so-comparacao" in cmd,
-                      "fp_reference": cmd[cmd.index("--fp-reference") + 1]}
+            params = {"so_comparacao": "--so-comparacao" in cmd, "run": arg("--run"),
+                      "fp_reference": arg("--fp-reference")}
             key = "fp_externo"
         self.calls.append((key, params))
         if key in self.fail:
             return 1
-        if key in ("02_piloto_A_F.ipynb:piloto", "02_piloto_A_F.ipynb:sementes"):
-            cp = {"run": params["RUN"], "seeds": params["SEEDS"], "budgets": params["BUDGETS"],
-                  "iters": int(params["ITERS"]), "seeds_l50_extra": params["SEEDS_L50_EXTRA"]}
-            path = self.run_dir / "campanha.json"
-            if path.exists() and json.loads(path.read_text())["params"] != cp:
-                return 1  # o campaign() do nb.py para na divergência
-            self.run_dir.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps({"params": cp}))
-            if params["MODO"] == "piloto":
-                f, f2x, a150 = self.pilot
-                s1 = self.run_dir / "seed_1"
-                _sel(s1 / "F", f), _sel(s1 / "F2x", f2x), _sel(s1 / "L150" / "A", a150)
+        if key == "piloto":
+            if not self._campaign({"run": params["run"], "seeds": params["seed"],
+                                   "budgets": params["budgets"], "iters": int(params["iters"]),
+                                   "seeds_l50_extra": ""}):
+                return 1
+            f, f2x, a150 = self.pilot
+            sd = self.run_dir / f"seed_{params['seed']}"
+            _sel(sd / "F", f), _sel(sd / "F2x", f2x), _sel(sd / "L150" / "A", a150)
+        if key == "02_piloto_A_F.ipynb:sementes":
+            if not self._campaign({"run": params["RUN"], "seeds": params["SEEDS"],
+                                   "budgets": params["BUDGETS"], "iters": int(params["ITERS"]),
+                                   "seeds_l50_extra": params["SEEDS_L50_EXTRA"]}):
+                return 1
         if key == "03_pool_portao.ipynb:":
             d = self.run_dir / "analise_pseudo"
             d.mkdir(parents=True, exist_ok=True)
@@ -75,15 +91,15 @@ class Fake:
         return next(p for k, p in self.calls if k == key)
 
 
-def _ctx(tmp_path: Path, fake: Fake) -> dict:
+def _ctx(tmp_path: Path, fake: Fake, seed: str = "1") -> dict:
     exec_dir = tmp_path / "executados"
     exec_dir.mkdir(exist_ok=True)
     return {"repo": tmp_path / "repo", "ref": "tag-x", "exec_dir": exec_dir, "runner": fake,
-            "drive_root": tmp_path, "run_dir": fake.run_dir,
-            "state": R.C.State(tmp_path / R.STATE_FILE)}
+            "drive_root": tmp_path, "run_dir": fake.run_dir, "run": R.run_name(seed),
+            "seed": seed, "state": R.C.State(tmp_path / R.state_file(seed))}
 
 
-FULL = ["01_moda_dfull.ipynb:", "02_piloto_A_F.ipynb:fumaça", "02_piloto_A_F.ipynb:piloto",
+FULL = ["01_moda_dfull.ipynb:", "02_piloto_A_F.ipynb:fumaça", "piloto",
         "02_piloto_A_F.ipynb:sementes", "03_pool_portao.ipynb:", "05_extracao_brasil.ipynb:",
         "fp_externo", "04_B_C.ipynb:", "fp_externo"]
 
@@ -95,17 +111,43 @@ def test_campanha_de_uma_semente_na_ordem(tmp_path):
     assert [p["so_comparacao"] for k, p in fake.calls if k == "fp_externo"] == [False, True]
 
 
-def test_toda_etapa_de_treino_usa_so_a_semente_1_e_a_rodada_propria(tmp_path):
+@pytest.mark.parametrize("seed", ["1", "2"])
+def test_toda_etapa_usa_a_semente_pedida_e_a_rodada_dela(tmp_path, seed):
     fake = Fake(tmp_path / "run")
-    R.campaign(_ctx(tmp_path, fake))
-    for key in ("02_piloto_A_F.ipynb:piloto", "02_piloto_A_F.ipynb:sementes"):
-        assert fake.params(key)["SEEDS"] == "1"
-        assert fake.params(key)["SEEDS_L50_EXTRA"] == ""
-    # SESSAO=1 pula o DP entre sementes do notebook 02, que quebra com uma semente só
-    assert fake.params("02_piloto_A_F.ipynb:sementes")["SESSAO"] == "1"
+    assert R.campaign(_ctx(tmp_path, fake, seed)) == 0
+    assert fake.params("piloto")["seed"] == seed
+    sem = fake.params("02_piloto_A_F.ipynb:sementes")
+    assert sem["SEEDS"] == seed and sem["SEEDS_L50_EXTRA"] == ""
+    # SESSAO=<semente> pula o DP entre sementes do notebook 02, que quebra com uma só
+    assert sem["SESSAO"] == seed
     assert fake.params("03_pool_portao.ipynb:")["SESSAO"] == ""
-    runs = {p["RUN"] for k, p in fake.calls if "RUN" in p}
-    assert runs == {R.RUN} and R.RUN != R.C.RUN
+    runs = {p["RUN"] for _, p in fake.calls if "RUN" in p} | {
+        p["run"] for _, p in fake.calls if "run" in p}
+    assert runs == {R.run_name(seed)}
+    cp = json.loads((fake.run_dir / "campanha.json").read_text())["params"]
+    assert cp["seeds"] == seed
+
+
+def test_cada_semente_tem_pasta_e_estado_proprios():
+    assert R.run_name("1") != R.run_name("2")
+    assert R.state_file("1") != R.state_file("2")
+    assert R.run_name("2") != R.C.RUN
+    assert R.state_file("1") != "controle_estado.json"
+
+
+def test_decisoes_do_piloto_leem_a_semente_da_rodada(tmp_path):
+    sd = tmp_path / "seed_2"
+    _sel(sd / "F", 80.0), _sel(sd / "F2x", 82.0), _sel(sd / "L150" / "A", 78.5)
+    out = R.pilot_decisions(tmp_path, "2")
+    assert out["budgets"] == "20 50" and out["fp_reference"] == "F2x"
+    with pytest.raises(FileNotFoundError):
+        R.pilot_decisions(tmp_path, "1")
+
+
+def test_chamada_do_piloto_usa_a_semente_e_os_tres_bracos():
+    call = PI.pilot_call("r", "2", "50 150", 7500)
+    assert "--seeds 2 " in call and "--arms A F F2x " in call
+    assert "--run-name r " in call and call.endswith("--budgets 50 150")
 
 
 def test_sem_sementes_extras(tmp_path):
@@ -122,7 +164,7 @@ def test_orcamentos_trocados_pelo_piloto_chegam_as_sementes(tmp_path):
     assert fake.params("02_piloto_A_F.ipynb:sementes")["BUDGETS"] == "20 50"
     assert fake.params("fp_externo")["fp_reference"] == "F2x"
     cp = json.loads((fake.run_dir / "campanha.json").read_text())["params"]
-    assert cp["budgets"] == "20 50" and cp["run"] == R.RUN
+    assert cp["budgets"] == "20 50" and cp["run"] == R.run_name("1")
 
 
 def test_portao_reprovado_pula_b_e_c_mas_roda_o_fp(tmp_path):
@@ -142,7 +184,7 @@ def test_fp_falhando_nao_faz_a_comparacao_final(tmp_path):
 def test_herda_a_etapa_01_do_colab(tmp_path):
     (tmp_path / "controle_estado.json").write_text(json.dumps(
         {"etapas": {"01_ambiente_e_moda": {"status": "ok"}}, "decisoes": {}, "notas": []}))
-    state = R.C.State(tmp_path / R.STATE_FILE)
+    state = R.C.State(tmp_path / R.state_file("1"))
     R.inherit_stage(state, tmp_path / "controle_estado.json", "01_ambiente_e_moda")
     fake = Fake(tmp_path / "run")
     assert R.campaign({**_ctx(tmp_path, fake), "state": state}) == 0
@@ -152,7 +194,7 @@ def test_herda_a_etapa_01_do_colab(tmp_path):
 def test_nao_herda_etapa_que_falhou_no_colab(tmp_path):
     (tmp_path / "controle_estado.json").write_text(json.dumps(
         {"etapas": {"01_ambiente_e_moda": {"status": "falhou"}}, "decisoes": {}, "notas": []}))
-    state = R.C.State(tmp_path / R.STATE_FILE)
+    state = R.C.State(tmp_path / R.state_file("1"))
     R.inherit_stage(state, tmp_path / "controle_estado.json", "01_ambiente_e_moda")
     assert "01_ambiente_e_moda" not in state.data["etapas"]
 
@@ -162,7 +204,7 @@ def test_retomada_pula_o_que_terminou(tmp_path):
     ctx = _ctx(tmp_path, fake)
     R.campaign(ctx)
     fake.calls.clear()
-    assert R.campaign({**ctx, "state": R.C.State(tmp_path / R.STATE_FILE)}) == 0
+    assert R.campaign({**ctx, "state": R.C.State(tmp_path / R.state_file("1"))}) == 0
     assert fake.calls == []
 
 

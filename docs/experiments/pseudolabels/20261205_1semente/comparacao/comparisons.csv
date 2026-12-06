@@ -1,0 +1,9 @@
+id,comparison,pairing,n,unit,mean_diff,t,p,p_holm,significant,ci_low,ci_high,status
+B-A-L50,"B contra A, L=50",semente,1,pp,,,,,,,,faltando
+B-A-L150,"B contra A, L=150",semente,1,pp,,,,,,,,faltando
+C-B-L50,"C contra B, L=50",semente,1,pp,,,,,,,,faltando
+C-B-L150,"C contra B, L=150",semente,1,pp,,,,,,,,faltando
+frac-C-L50-L150,"fração recuperada do C, L=50 contra L=150",semente,1,fração,,,,,,,,faltando
+Fm-F-DFULL,"moda contra espelhamento, 10 modelos do artigo",modelo,10,pp,-0.0026397058823529494,-4.962079986150774,0.0007783018335457298,0.006226414668365839,True,-0.00833823529411763,0.002389889705882334,ok
+Fm-F,"moda contra espelhamento, F retreinado",semente,1,pp,,,,,,,,faltando
+Fp-F2x,Fp contra F2x,semente,1,pp,,,,,,,,faltando

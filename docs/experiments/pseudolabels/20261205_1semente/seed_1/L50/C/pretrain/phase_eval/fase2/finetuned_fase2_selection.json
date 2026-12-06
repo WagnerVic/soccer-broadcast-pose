@@ -1,0 +1,43 @@
+{
+  "checkpoint": "<drive>/amns-colab/runs/20261205_runpod_1semente/seed_1/L50/C/pretrain/fase2/best_PCK_iter_3000.pth",
+  "config": "configs/cenario_d.py",
+  "split": "selection",
+  "n_clips": 10,
+  "n_frames": 200,
+  "pdj_05": 0.941176,
+  "pck_02": 0.584412,
+  "oks": 0.870855,
+  "oks_ap50": 0.995,
+  "oks_ap75": 0.89,
+  "oks_map": 0.795,
+  "oks_coco": 0.94472,
+  "oks_coco_map": 0.9345,
+  "mpjpe_2d_px": 3.6165,
+  "pdj_per_group": {
+    "head": 1.0,
+    "shoulder": 0.995,
+    "elbow": 0.8825,
+    "wrist": 0.8375,
+    "hip": 0.998333,
+    "knee": 0.9225,
+    "ankle": 0.8675
+  },
+  "pck_per_group": {
+    "head": 0.9,
+    "shoulder": 0.718333,
+    "elbow": 0.4475,
+    "wrist": 0.3575,
+    "hip": 0.563333,
+    "knee": 0.47,
+    "ankle": 0.56
+  },
+  "mpjpe_per_group": {
+    "head": 1.2903,
+    "shoulder": 2.1619,
+    "elbow": 5.0601,
+    "wrist": 6.744,
+    "hip": 2.6709,
+    "knee": 4.0916,
+    "ankle": 5.2172
+  }
+}

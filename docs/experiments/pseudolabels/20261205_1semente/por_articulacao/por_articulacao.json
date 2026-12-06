@@ -1,0 +1,1734 @@
+{
+ "absoluto": [
+  {
+   "braço": "A-L50",
+   "global": 0.5271323529411764,
+   "quadril esq.": 0.505,
+   "joelho esq.": 0.48,
+   "tornozelo esq.": 0.48875,
+   "quadril dir.": 0.49875,
+   "joelho dir.": 0.46,
+   "tornozelo dir.": 0.475,
+   "cabeça": 0.78875,
+   "ombro dir.": 0.5975,
+   "cotovelo dir.": 0.36375,
+   "punho dir.": 0.34125,
+   "ombro esq.": 0.6025,
+   "cotovelo esq.": 0.375,
+   "punho esq.": 0.30375,
+   "[cabeça]": 0.78875,
+   "[ombro]": 0.6000000000000001,
+   "[cotovelo]": 0.369375,
+   "[punho]": 0.3225,
+   "[quadril]": 0.5018750000000001,
+   "[joelho]": 0.47,
+   "[tornozelo]": 0.481875
+  },
+  {
+   "braço": "B-L50",
+   "global": 0.5475735294117647,
+   "quadril esq.": 0.525,
+   "joelho esq.": 0.51125,
+   "tornozelo esq.": 0.5175,
+   "quadril dir.": 0.51875,
+   "joelho dir.": 0.47,
+   "tornozelo dir.": 0.47625,
+   "cabeça": 0.77125,
+   "ombro dir.": 0.63625,
+   "cotovelo dir.": 0.41875,
+   "punho dir.": 0.36125,
+   "ombro esq.": 0.64625,
+   "cotovelo esq.": 0.39125,
+   "punho esq.": 0.3125,
+   "[cabeça]": 0.77125,
+   "[ombro]": 0.64125,
+   "[cotovelo]": 0.405,
+   "[punho]": 0.33687500000000004,
+   "[quadril]": 0.5218750000000001,
+   "[joelho]": 0.490625,
+   "[tornozelo]": 0.49687499999999996
+  },
+  {
+   "braço": "C-L50",
+   "global": 0.554485294117647,
+   "quadril esq.": 0.54875,
+   "joelho esq.": 0.515,
+   "tornozelo esq.": 0.5425,
+   "quadril dir.": 0.515,
+   "joelho dir.": 0.4675,
+   "tornozelo dir.": 0.48125,
+   "cabeça": 0.78625,
+   "ombro dir.": 0.6375,
+   "cotovelo dir.": 0.43125,
+   "punho dir.": 0.3675,
+   "ombro esq.": 0.65625,
+   "cotovelo esq.": 0.39875,
+   "punho esq.": 0.33125,
+   "[cabeça]": 0.78625,
+   "[ombro]": 0.646875,
+   "[cotovelo]": 0.41500000000000004,
+   "[punho]": 0.349375,
+   "[quadril]": 0.531875,
+   "[joelho]": 0.49125,
+   "[tornozelo]": 0.511875
+  },
+  {
+   "braço": "A-L150",
+   "global": 0.5925735294117648,
+   "quadril esq.": 0.58125,
+   "joelho esq.": 0.56,
+   "tornozelo esq.": 0.5925,
+   "quadril dir.": 0.5725,
+   "joelho dir.": 0.53125,
+   "tornozelo dir.": 0.5425,
+   "cabeça": 0.83,
+   "ombro dir.": 0.69375,
+   "cotovelo dir.": 0.46625,
+   "punho dir.": 0.39125,
+   "ombro esq.": 0.68125,
+   "cotovelo esq.": 0.4775,
+   "punho esq.": 0.33625,
+   "[cabeça]": 0.83,
+   "[ombro]": 0.6875,
+   "[cotovelo]": 0.471875,
+   "[punho]": 0.36375,
+   "[quadril]": 0.576875,
+   "[joelho]": 0.545625,
+   "[tornozelo]": 0.5675
+  },
+  {
+   "braço": "B-L150",
+   "global": 0.5948529411764706,
+   "quadril esq.": 0.58625,
+   "joelho esq.": 0.56625,
+   "tornozelo esq.": 0.59375,
+   "quadril dir.": 0.58125,
+   "joelho dir.": 0.52375,
+   "tornozelo dir.": 0.54625,
+   "cabeça": 0.81,
+   "ombro dir.": 0.67875,
+   "cotovelo dir.": 0.48875,
+   "punho dir.": 0.4025,
+   "ombro esq.": 0.685,
+   "cotovelo esq.": 0.45,
+   "punho esq.": 0.35625,
+   "[cabeça]": 0.81,
+   "[ombro]": 0.681875,
+   "[cotovelo]": 0.469375,
+   "[punho]": 0.379375,
+   "[quadril]": 0.58375,
+   "[joelho]": 0.545,
+   "[tornozelo]": 0.5700000000000001
+  },
+  {
+   "braço": "C-L150",
+   "global": 0.6040441176470588,
+   "quadril esq.": 0.59375,
+   "joelho esq.": 0.585,
+   "tornozelo esq.": 0.60125,
+   "quadril dir.": 0.5975,
+   "joelho dir.": 0.53375,
+   "tornozelo dir.": 0.55375,
+   "cabeça": 0.82125,
+   "ombro dir.": 0.69125,
+   "cotovelo dir.": 0.49625,
+   "punho dir.": 0.40875,
+   "ombro esq.": 0.6875,
+   "cotovelo esq.": 0.46875,
+   "punho esq.": 0.3625,
+   "[cabeça]": 0.82125,
+   "[ombro]": 0.6893750000000001,
+   "[cotovelo]": 0.48250000000000004,
+   "[punho]": 0.385625,
+   "[quadril]": 0.5956250000000001,
+   "[joelho]": 0.559375,
+   "[tornozelo]": 0.5774999999999999
+  },
+  {
+   "braço": "F",
+   "global": 0.6703676470588236,
+   "quadril esq.": 0.65375,
+   "joelho esq.": 0.65625,
+   "tornozelo esq.": 0.6725,
+   "quadril dir.": 0.67875,
+   "joelho dir.": 0.6125,
+   "tornozelo dir.": 0.65375,
+   "cabeça": 0.885,
+   "ombro dir.": 0.76,
+   "cotovelo dir.": 0.5825,
+   "punho dir.": 0.48375,
+   "ombro esq.": 0.75,
+   "cotovelo esq.": 0.5375,
+   "punho esq.": 0.425,
+   "[cabeça]": 0.885,
+   "[ombro]": 0.755,
+   "[cotovelo]": 0.56,
+   "[punho]": 0.454375,
+   "[quadril]": 0.66625,
+   "[joelho]": 0.634375,
+   "[tornozelo]": 0.663125
+  },
+  {
+   "braço": "F2x",
+   "global": 0.6899264705882353,
+   "quadril esq.": 0.6825,
+   "joelho esq.": 0.67125,
+   "tornozelo esq.": 0.71375,
+   "quadril dir.": 0.6975,
+   "joelho dir.": 0.6325,
+   "tornozelo dir.": 0.68625,
+   "cabeça": 0.89875,
+   "ombro dir.": 0.77875,
+   "cotovelo dir.": 0.60375,
+   "punho dir.": 0.5175,
+   "ombro esq.": 0.76625,
+   "cotovelo esq.": 0.5675,
+   "punho esq.": 0.44625,
+   "[cabeça]": 0.89875,
+   "[ombro]": 0.7725,
+   "[cotovelo]": 0.5856250000000001,
+   "[punho]": 0.48187499999999994,
+   "[quadril]": 0.69,
+   "[joelho]": 0.651875,
+   "[tornozelo]": 0.7
+  },
+  {
+   "braço": "Fp",
+   "global": 0.6872794117647059,
+   "quadril esq.": 0.68,
+   "joelho esq.": 0.68,
+   "tornozelo esq.": 0.71125,
+   "quadril dir.": 0.69125,
+   "joelho dir.": 0.61875,
+   "tornozelo dir.": 0.6825,
+   "cabeça": 0.89875,
+   "ombro dir.": 0.76,
+   "cotovelo dir.": 0.5875,
+   "punho dir.": 0.51,
+   "ombro esq.": 0.76625,
+   "cotovelo esq.": 0.565,
+   "punho esq.": 0.46125,
+   "[cabeça]": 0.89875,
+   "[ombro]": 0.763125,
+   "[cotovelo]": 0.5762499999999999,
+   "[punho]": 0.485625,
+   "[quadril]": 0.685625,
+   "[joelho]": 0.649375,
+   "[tornozelo]": 0.696875
+  }
+ ],
+ "ganhos": [
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "global",
+   "ganho_pp": 2.0441176470588243,
+   "ic_baixo_pp": 0.05147058823529503,
+   "ic_alto_pp": 3.9705882352941173,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "quadril esq.",
+   "ganho_pp": 2.0,
+   "ic_baixo_pp": -1.7499999999999987,
+   "ic_alto_pp": 5.75,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "joelho esq.",
+   "ganho_pp": 3.125,
+   "ic_baixo_pp": -0.9999999999999991,
+   "ic_alto_pp": 7.249999999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "tornozelo esq.",
+   "ganho_pp": 2.8750000000000013,
+   "ic_baixo_pp": -0.7499999999999994,
+   "ic_alto_pp": 6.500000000000002,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "quadril dir.",
+   "ganho_pp": 2.000000000000001,
+   "ic_baixo_pp": -2.1281249999999723,
+   "ic_alto_pp": 6.25,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "joelho dir.",
+   "ganho_pp": 0.9999999999999987,
+   "ic_baixo_pp": -2.125000000000002,
+   "ic_alto_pp": 4.25,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "tornozelo dir.",
+   "ganho_pp": 0.12500000000000044,
+   "ic_baixo_pp": -3.4999999999999982,
+   "ic_alto_pp": 3.624999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "cabeça",
+   "ganho_pp": -1.7500000000000009,
+   "ic_baixo_pp": -5.875000000000001,
+   "ic_alto_pp": 2.2499999999999987,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "ombro dir.",
+   "ganho_pp": 3.875,
+   "ic_baixo_pp": 0.37500000000000006,
+   "ic_alto_pp": 7.5,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "cotovelo dir.",
+   "ganho_pp": 5.500000000000001,
+   "ic_baixo_pp": 1.7500000000000016,
+   "ic_alto_pp": 9.000000000000002,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "punho dir.",
+   "ganho_pp": 2.0,
+   "ic_baixo_pp": -1.625,
+   "ic_alto_pp": 5.500000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "ombro esq.",
+   "ganho_pp": 4.374999999999999,
+   "ic_baixo_pp": 1.2499999999999987,
+   "ic_alto_pp": 7.499999999999998,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "cotovelo esq.",
+   "ganho_pp": 1.6250000000000004,
+   "ic_baixo_pp": -2.5,
+   "ic_alto_pp": 5.750000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "punho esq.",
+   "ganho_pp": 0.8750000000000004,
+   "ic_baixo_pp": -2.125,
+   "ic_alto_pp": 3.875000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "[cabeça]",
+   "ganho_pp": -1.7500000000000009,
+   "ic_baixo_pp": -5.875000000000001,
+   "ic_alto_pp": 2.2499999999999987,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "[ombro]",
+   "ganho_pp": 4.125000000000001,
+   "ic_baixo_pp": 1.2500000000000029,
+   "ic_alto_pp": 6.937500000000001,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "[cotovelo]",
+   "ganho_pp": 3.5625000000000004,
+   "ic_baixo_pp": 0.5625000000000002,
+   "ic_alto_pp": 6.4375,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "[punho]",
+   "ganho_pp": 1.4374999999999993,
+   "ic_baixo_pp": -1.3750000000000004,
+   "ic_alto_pp": 4.187499999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "[quadril]",
+   "ganho_pp": 2.0,
+   "ic_baixo_pp": -1.0624999999999976,
+   "ic_alto_pp": 5.125,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "[joelho]",
+   "ganho_pp": 2.0624999999999996,
+   "ic_baixo_pp": -0.5625000000000001,
+   "ic_alto_pp": 4.624999999999997,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L50 − A-L50",
+   "unidade": "[tornozelo]",
+   "ganho_pp": 1.4999999999999996,
+   "ic_baixo_pp": -1.4999999999999996,
+   "ic_alto_pp": 4.437499999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "global",
+   "ganho_pp": 2.735294117647058,
+   "ic_baixo_pp": 0.5954044117647036,
+   "ic_alto_pp": 4.772058823529407,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "quadril esq.",
+   "ganho_pp": 4.375,
+   "ic_baixo_pp": 0.7500000000000007,
+   "ic_alto_pp": 8.249999999999998,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "joelho esq.",
+   "ganho_pp": 3.5000000000000004,
+   "ic_baixo_pp": -0.7500000000000004,
+   "ic_alto_pp": 7.75,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "tornozelo esq.",
+   "ganho_pp": 5.375,
+   "ic_baixo_pp": 1.250000000000001,
+   "ic_alto_pp": 9.25,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "quadril dir.",
+   "ganho_pp": 1.6250000000000004,
+   "ic_baixo_pp": -2.8749999999999987,
+   "ic_alto_pp": 6.125000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "joelho dir.",
+   "ganho_pp": 0.7499999999999993,
+   "ic_baixo_pp": -2.8750000000000004,
+   "ic_alto_pp": 4.624999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "tornozelo dir.",
+   "ganho_pp": 0.6250000000000011,
+   "ic_baixo_pp": -3.124999999999999,
+   "ic_alto_pp": 4.25,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "cabeça",
+   "ganho_pp": -0.24999999999999997,
+   "ic_baixo_pp": -3.9999999999999996,
+   "ic_alto_pp": 3.5000000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "ombro dir.",
+   "ganho_pp": 4.0,
+   "ic_baixo_pp": 0.12500000000000053,
+   "ic_alto_pp": 8.124999999999998,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "cotovelo dir.",
+   "ganho_pp": 6.75,
+   "ic_baixo_pp": 3.5000000000000004,
+   "ic_alto_pp": 10.0,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "punho dir.",
+   "ganho_pp": 2.6250000000000004,
+   "ic_baixo_pp": -0.8749999999999999,
+   "ic_alto_pp": 6.0,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "ombro esq.",
+   "ganho_pp": 5.375,
+   "ic_baixo_pp": 2.125,
+   "ic_alto_pp": 8.625,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "cotovelo esq.",
+   "ganho_pp": 2.375,
+   "ic_baixo_pp": -1.8749999999999996,
+   "ic_alto_pp": 6.500000000000002,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "punho esq.",
+   "ganho_pp": 2.7500000000000004,
+   "ic_baixo_pp": 2.7755575615628914e-16,
+   "ic_alto_pp": 5.375000000000001,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "[cabeça]",
+   "ganho_pp": -0.24999999999999997,
+   "ic_baixo_pp": -3.9999999999999996,
+   "ic_alto_pp": 3.5000000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "[ombro]",
+   "ganho_pp": 4.6875,
+   "ic_baixo_pp": 1.7500000000000016,
+   "ic_alto_pp": 7.625000000000001,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "[cotovelo]",
+   "ganho_pp": 4.562500000000001,
+   "ic_baixo_pp": 1.6249999999999998,
+   "ic_alto_pp": 7.375000000000001,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "[punho]",
+   "ganho_pp": 2.6875000000000004,
+   "ic_baixo_pp": 0.3125000000000008,
+   "ic_alto_pp": 4.875,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "[quadril]",
+   "ganho_pp": 3.0000000000000004,
+   "ic_baixo_pp": -0.1874999999999992,
+   "ic_alto_pp": 6.312499999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "[joelho]",
+   "ganho_pp": 2.125,
+   "ic_baixo_pp": -0.812499999999999,
+   "ic_alto_pp": 4.999999999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − A-L50",
+   "unidade": "[tornozelo]",
+   "ganho_pp": 3.0000000000000004,
+   "ic_baixo_pp": -0.12499999999999983,
+   "ic_alto_pp": 6.000000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "global",
+   "ganho_pp": 0.691176470588234,
+   "ic_baixo_pp": 0.24999999999999917,
+   "ic_alto_pp": 1.13970588235294,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "quadril esq.",
+   "ganho_pp": 2.3749999999999996,
+   "ic_baixo_pp": 0.37500000000000033,
+   "ic_alto_pp": 4.375,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "joelho esq.",
+   "ganho_pp": 0.3749999999999999,
+   "ic_baixo_pp": -0.8749999999999999,
+   "ic_alto_pp": 1.6249999999999993,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "tornozelo esq.",
+   "ganho_pp": 2.499999999999999,
+   "ic_baixo_pp": 0.7499999999999998,
+   "ic_alto_pp": 4.249999999999999,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "quadril dir.",
+   "ganho_pp": -0.37500000000000033,
+   "ic_baixo_pp": -2.25,
+   "ic_alto_pp": 1.6249999999999991,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "joelho dir.",
+   "ganho_pp": -0.24999999999999944,
+   "ic_baixo_pp": -2.374999999999999,
+   "ic_alto_pp": 1.7500000000000009,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "tornozelo dir.",
+   "ganho_pp": 0.5000000000000006,
+   "ic_baixo_pp": -1.125,
+   "ic_alto_pp": 2.2500000000000013,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "cabeça",
+   "ganho_pp": 1.5000000000000013,
+   "ic_baixo_pp": 0.12500000000000075,
+   "ic_alto_pp": 3.0000000000000018,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "ombro dir.",
+   "ganho_pp": 0.12500000000000006,
+   "ic_baixo_pp": -1.4999999999999996,
+   "ic_alto_pp": 1.7499999999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "cotovelo dir.",
+   "ganho_pp": 1.2500000000000007,
+   "ic_baixo_pp": -0.9999999999999991,
+   "ic_alto_pp": 3.375,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "punho dir.",
+   "ganho_pp": 0.6249999999999997,
+   "ic_baixo_pp": -1.1250000000000004,
+   "ic_alto_pp": 2.4999999999999996,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "ombro esq.",
+   "ganho_pp": 1.0000000000000004,
+   "ic_baixo_pp": -0.24999999999999953,
+   "ic_alto_pp": 2.25,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "cotovelo esq.",
+   "ganho_pp": 0.7499999999999993,
+   "ic_baixo_pp": -1.3750000000000009,
+   "ic_alto_pp": 3.0,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "punho esq.",
+   "ganho_pp": 1.8749999999999996,
+   "ic_baixo_pp": 0.2499999999999994,
+   "ic_alto_pp": 3.5000000000000004,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "[cabeça]",
+   "ganho_pp": 1.5000000000000013,
+   "ic_baixo_pp": 0.12500000000000075,
+   "ic_alto_pp": 3.0000000000000018,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "[ombro]",
+   "ganho_pp": 0.5624999999999993,
+   "ic_baixo_pp": -0.3125000000000004,
+   "ic_alto_pp": 1.437499999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "[cotovelo]",
+   "ganho_pp": 0.9999999999999993,
+   "ic_baixo_pp": -0.5000000000000006,
+   "ic_alto_pp": 2.5625,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "[punho]",
+   "ganho_pp": 1.2500000000000007,
+   "ic_baixo_pp": -0.06249999999999977,
+   "ic_alto_pp": 2.6250000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "[quadril]",
+   "ganho_pp": 1.0,
+   "ic_baixo_pp": -0.24999999999999967,
+   "ic_alto_pp": 2.3125,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "[joelho]",
+   "ganho_pp": 0.06250000000000054,
+   "ic_baixo_pp": -1.0625000000000007,
+   "ic_alto_pp": 1.1874999999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L50 − B-L50",
+   "unidade": "[tornozelo]",
+   "ganho_pp": 1.5000000000000004,
+   "ic_baixo_pp": 0.25000000000000083,
+   "ic_alto_pp": 2.812500000000001,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "global",
+   "ganho_pp": 0.22794117647058987,
+   "ic_baixo_pp": -1.4485294117647036,
+   "ic_alto_pp": 1.6985294117647074,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "quadril esq.",
+   "ganho_pp": 0.5000000000000007,
+   "ic_baixo_pp": -2.6249999999999996,
+   "ic_alto_pp": 3.500000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "joelho esq.",
+   "ganho_pp": 0.6250000000000006,
+   "ic_baixo_pp": -3.3749999999999996,
+   "ic_alto_pp": 4.500000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "tornozelo esq.",
+   "ganho_pp": 0.1250000000000004,
+   "ic_baixo_pp": -3.2499999999999987,
+   "ic_alto_pp": 3.3781249999999567,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "quadril dir.",
+   "ganho_pp": 0.8749999999999987,
+   "ic_baixo_pp": -2.000000000000001,
+   "ic_alto_pp": 3.749999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "joelho dir.",
+   "ganho_pp": -0.7499999999999997,
+   "ic_baixo_pp": -4.124999999999999,
+   "ic_alto_pp": 2.5000000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "tornozelo dir.",
+   "ganho_pp": 0.37500000000000006,
+   "ic_baixo_pp": -3.2499999999999996,
+   "ic_alto_pp": 4.0,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "cabeça",
+   "ganho_pp": -1.9999999999999991,
+   "ic_baixo_pp": -4.625,
+   "ic_alto_pp": 0.7531249999999567,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "ombro dir.",
+   "ganho_pp": -1.5000000000000002,
+   "ic_baixo_pp": -4.874999999999999,
+   "ic_alto_pp": 1.7499999999999996,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "cotovelo dir.",
+   "ganho_pp": 2.25,
+   "ic_baixo_pp": -1.4999999999999993,
+   "ic_alto_pp": 6.0,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "punho dir.",
+   "ganho_pp": 1.1249999999999996,
+   "ic_baixo_pp": -2.2500000000000004,
+   "ic_alto_pp": 4.500000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "ombro esq.",
+   "ganho_pp": 0.3750000000000001,
+   "ic_baixo_pp": -2.3750000000000004,
+   "ic_alto_pp": 3.125,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "cotovelo esq.",
+   "ganho_pp": -2.750000000000001,
+   "ic_baixo_pp": -6.625,
+   "ic_alto_pp": 1.2499999999999991,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "punho esq.",
+   "ganho_pp": 1.9999999999999998,
+   "ic_baixo_pp": -0.8749999999999998,
+   "ic_alto_pp": 4.75,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "[cabeça]",
+   "ganho_pp": -1.9999999999999991,
+   "ic_baixo_pp": -4.625,
+   "ic_alto_pp": 0.7531249999999567,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "[ombro]",
+   "ganho_pp": -0.5625000000000006,
+   "ic_baixo_pp": -3.0625000000000004,
+   "ic_alto_pp": 1.7499999999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "[cotovelo]",
+   "ganho_pp": -0.2500000000000009,
+   "ic_baixo_pp": -3.1250000000000013,
+   "ic_alto_pp": 2.499999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "[punho]",
+   "ganho_pp": 1.5624999999999996,
+   "ic_baixo_pp": -0.9375,
+   "ic_alto_pp": 3.9999999999999996,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "[quadril]",
+   "ganho_pp": 0.687499999999999,
+   "ic_baixo_pp": -1.6250000000000022,
+   "ic_alto_pp": 2.999999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "[joelho]",
+   "ganho_pp": -0.062499999999999646,
+   "ic_baixo_pp": -2.9390624999999866,
+   "ic_alto_pp": 2.8125000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "B-L150 − A-L150",
+   "unidade": "[tornozelo]",
+   "ganho_pp": 0.2500000000000002,
+   "ic_baixo_pp": -2.6249999999999996,
+   "ic_alto_pp": 3.125,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "global",
+   "ganho_pp": 1.1470588235294124,
+   "ic_baixo_pp": -0.6545955882352926,
+   "ic_alto_pp": 2.713235294117646,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "quadril esq.",
+   "ganho_pp": 1.2500000000000007,
+   "ic_baixo_pp": -1.6249999999999987,
+   "ic_alto_pp": 4.000000000000002,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "joelho esq.",
+   "ganho_pp": 2.5,
+   "ic_baixo_pp": -1.9999999999999998,
+   "ic_alto_pp": 6.875000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "tornozelo esq.",
+   "ganho_pp": 0.8749999999999998,
+   "ic_baixo_pp": -2.5,
+   "ic_alto_pp": 4.374999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "quadril dir.",
+   "ganho_pp": 2.5,
+   "ic_baixo_pp": -1.0000000000000004,
+   "ic_alto_pp": 6.125000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "joelho dir.",
+   "ganho_pp": 0.2500000000000008,
+   "ic_baixo_pp": -3.2499999999999996,
+   "ic_alto_pp": 3.6250000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "tornozelo dir.",
+   "ganho_pp": 1.1249999999999996,
+   "ic_baixo_pp": -2.5000000000000004,
+   "ic_alto_pp": 4.749999999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "cabeça",
+   "ganho_pp": -0.874999999999999,
+   "ic_baixo_pp": -3.8749999999999987,
+   "ic_alto_pp": 2.2500000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "ombro dir.",
+   "ganho_pp": -0.2499999999999999,
+   "ic_baixo_pp": -3.4999999999999996,
+   "ic_alto_pp": 2.8750000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "cotovelo dir.",
+   "ganho_pp": 3.0,
+   "ic_baixo_pp": -0.7500000000000007,
+   "ic_alto_pp": 6.625,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "punho dir.",
+   "ganho_pp": 1.7499999999999998,
+   "ic_baixo_pp": -2.1250000000000013,
+   "ic_alto_pp": 5.499999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "ombro esq.",
+   "ganho_pp": 0.6250000000000003,
+   "ic_baixo_pp": -2.6249999999999987,
+   "ic_alto_pp": 3.6249999999999996,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "cotovelo esq.",
+   "ganho_pp": -0.8750000000000008,
+   "ic_baixo_pp": -4.750000000000002,
+   "ic_alto_pp": 3.0,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "punho esq.",
+   "ganho_pp": 2.6250000000000004,
+   "ic_baixo_pp": -0.753124999999973,
+   "ic_alto_pp": 5.874999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "[cabeça]",
+   "ganho_pp": -0.874999999999999,
+   "ic_baixo_pp": -3.8749999999999987,
+   "ic_alto_pp": 2.2500000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "[ombro]",
+   "ganho_pp": 0.18750000000000072,
+   "ic_baixo_pp": -2.4999999999999987,
+   "ic_alto_pp": 2.6250000000000036,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "[cotovelo]",
+   "ganho_pp": 1.0624999999999991,
+   "ic_baixo_pp": -2.0625000000000013,
+   "ic_alto_pp": 3.937499999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "[punho]",
+   "ganho_pp": 2.1874999999999996,
+   "ic_baixo_pp": -0.6250000000000006,
+   "ic_alto_pp": 4.75,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "[quadril]",
+   "ganho_pp": 1.8750000000000007,
+   "ic_baixo_pp": -0.6249999999999982,
+   "ic_alto_pp": 4.312500000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "[joelho]",
+   "ganho_pp": 1.3750000000000002,
+   "ic_baixo_pp": -1.7499999999999996,
+   "ic_alto_pp": 4.437499999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − A-L150",
+   "unidade": "[tornozelo]",
+   "ganho_pp": 0.9999999999999996,
+   "ic_baixo_pp": -1.8750000000000007,
+   "ic_alto_pp": 3.874999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "global",
+   "ganho_pp": 0.9191176470588225,
+   "ic_baixo_pp": 0.3897058823529421,
+   "ic_alto_pp": 1.4558823529411755,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "quadril esq.",
+   "ganho_pp": 0.7499999999999998,
+   "ic_baixo_pp": -1.1250000000000004,
+   "ic_alto_pp": 2.6250000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "joelho esq.",
+   "ganho_pp": 1.8749999999999996,
+   "ic_baixo_pp": 0.37499999999999967,
+   "ic_alto_pp": 3.4999999999999996,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "tornozelo esq.",
+   "ganho_pp": 0.7499999999999993,
+   "ic_baixo_pp": -0.6250000000000008,
+   "ic_alto_pp": 2.1249999999999996,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "quadril dir.",
+   "ganho_pp": 1.625000000000001,
+   "ic_baixo_pp": -0.749999999999999,
+   "ic_alto_pp": 4.000000000000002,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "joelho dir.",
+   "ganho_pp": 1.0000000000000004,
+   "ic_baixo_pp": -0.6250000000000001,
+   "ic_alto_pp": 2.8750000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "tornozelo dir.",
+   "ganho_pp": 0.7499999999999996,
+   "ic_baixo_pp": -1.7500000000000016,
+   "ic_alto_pp": 3.125,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "cabeça",
+   "ganho_pp": 1.1250000000000004,
+   "ic_baixo_pp": -0.24999999999999928,
+   "ic_alto_pp": 2.6250000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "ombro dir.",
+   "ganho_pp": 1.25,
+   "ic_baixo_pp": -0.5000000000000002,
+   "ic_alto_pp": 3.124999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "cotovelo dir.",
+   "ganho_pp": 0.7499999999999997,
+   "ic_baixo_pp": -0.9999999999999999,
+   "ic_alto_pp": 2.4999999999999987,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "punho dir.",
+   "ganho_pp": 0.625,
+   "ic_baixo_pp": -1.1249999999999996,
+   "ic_alto_pp": 2.375,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "ombro esq.",
+   "ganho_pp": 0.25000000000000033,
+   "ic_baixo_pp": -1.3749999999999998,
+   "ic_alto_pp": 1.875,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "cotovelo esq.",
+   "ganho_pp": 1.875,
+   "ic_baixo_pp": -0.37499999999999895,
+   "ic_alto_pp": 3.9999999999999996,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "punho esq.",
+   "ganho_pp": 0.625,
+   "ic_baixo_pp": -1.5,
+   "ic_alto_pp": 2.875,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "[cabeça]",
+   "ganho_pp": 1.1250000000000004,
+   "ic_baixo_pp": -0.24999999999999928,
+   "ic_alto_pp": 2.6250000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "[ombro]",
+   "ganho_pp": 0.7500000000000012,
+   "ic_baixo_pp": -0.43749999999999806,
+   "ic_alto_pp": 2.000000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "[cotovelo]",
+   "ganho_pp": 1.3125000000000002,
+   "ic_baixo_pp": -0.12499999999999786,
+   "ic_alto_pp": 2.6874999999999982,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "[punho]",
+   "ganho_pp": 0.6249999999999999,
+   "ic_baixo_pp": -0.5625000000000004,
+   "ic_alto_pp": 1.8124999999999996,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "[quadril]",
+   "ganho_pp": 1.1875000000000013,
+   "ic_baixo_pp": -0.31249999999999845,
+   "ic_alto_pp": 2.6250000000000018,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "[joelho]",
+   "ganho_pp": 1.4375,
+   "ic_baixo_pp": 0.24999999999999967,
+   "ic_alto_pp": 2.6875000000000004,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "C-L150 − B-L150",
+   "unidade": "[tornozelo]",
+   "ganho_pp": 0.7499999999999993,
+   "ic_baixo_pp": -0.7500000000000012,
+   "ic_alto_pp": 2.124999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "global",
+   "ganho_pp": 1.9558823529411766,
+   "ic_baixo_pp": 1.3970588235294141,
+   "ic_alto_pp": 2.5220588235294112,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "quadril esq.",
+   "ganho_pp": 2.874999999999999,
+   "ic_baixo_pp": 0.9999999999999984,
+   "ic_alto_pp": 5.0,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "joelho esq.",
+   "ganho_pp": 1.5,
+   "ic_baixo_pp": -0.24999999999999953,
+   "ic_alto_pp": 3.2499999999999996,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "tornozelo esq.",
+   "ganho_pp": 4.124999999999999,
+   "ic_baixo_pp": 1.7500000000000002,
+   "ic_alto_pp": 6.624999999999999,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "quadril dir.",
+   "ganho_pp": 1.8750000000000007,
+   "ic_baixo_pp": -0.37499999999999883,
+   "ic_alto_pp": 4.125000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "joelho dir.",
+   "ganho_pp": 2.0,
+   "ic_baixo_pp": -0.24999999999999928,
+   "ic_alto_pp": 4.125000000000001,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "tornozelo dir.",
+   "ganho_pp": 3.25,
+   "ic_baixo_pp": 1.3749999999999996,
+   "ic_alto_pp": 5.250000000000001,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "cabeça",
+   "ganho_pp": 1.3749999999999993,
+   "ic_baixo_pp": -0.24999999999999967,
+   "ic_alto_pp": 2.9999999999999987,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "ombro dir.",
+   "ganho_pp": 1.875,
+   "ic_baixo_pp": 0.12499999999999999,
+   "ic_alto_pp": 3.6250000000000004,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "cotovelo dir.",
+   "ganho_pp": 2.125,
+   "ic_baixo_pp": -6.938893903907228e-16,
+   "ic_alto_pp": 4.375,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "punho dir.",
+   "ganho_pp": 3.375,
+   "ic_baixo_pp": 1.3750000000000007,
+   "ic_alto_pp": 5.500000000000001,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "ombro esq.",
+   "ganho_pp": 1.6249999999999982,
+   "ic_baixo_pp": -1.3877787807814457e-15,
+   "ic_alto_pp": 3.3749999999999973,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "cotovelo esq.",
+   "ganho_pp": 3.0000000000000004,
+   "ic_baixo_pp": 0.7499999999999998,
+   "ic_alto_pp": 5.250000000000001,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "punho esq.",
+   "ganho_pp": 2.1250000000000004,
+   "ic_baixo_pp": 0.24999999999999975,
+   "ic_alto_pp": 4.000000000000002,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "[cabeça]",
+   "ganho_pp": 1.3749999999999993,
+   "ic_baixo_pp": -0.24999999999999967,
+   "ic_alto_pp": 2.9999999999999987,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "[ombro]",
+   "ganho_pp": 1.7499999999999987,
+   "ic_baixo_pp": 0.562499999999997,
+   "ic_alto_pp": 2.9374999999999996,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "[cotovelo]",
+   "ganho_pp": 2.5625,
+   "ic_baixo_pp": 0.9374999999999984,
+   "ic_alto_pp": 4.25,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "[punho]",
+   "ganho_pp": 2.7500000000000004,
+   "ic_baixo_pp": 1.3124999999999998,
+   "ic_alto_pp": 4.312499999999999,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "[quadril]",
+   "ganho_pp": 2.374999999999999,
+   "ic_baixo_pp": 0.8749999999999978,
+   "ic_alto_pp": 3.9999999999999996,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "[joelho]",
+   "ganho_pp": 1.7499999999999991,
+   "ic_baixo_pp": 0.49999999999999795,
+   "ic_alto_pp": 3.124999999999999,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "F2x − F",
+   "unidade": "[tornozelo]",
+   "ganho_pp": 3.6875000000000004,
+   "ic_baixo_pp": 2.000000000000001,
+   "ic_alto_pp": 5.3125,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "global",
+   "ganho_pp": -0.26470588235294124,
+   "ic_baixo_pp": -0.7720588235294104,
+   "ic_alto_pp": 0.2499999999999966,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "quadril esq.",
+   "ganho_pp": -0.24999999999999953,
+   "ic_baixo_pp": -2.2499999999999996,
+   "ic_alto_pp": 1.875,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "joelho esq.",
+   "ganho_pp": 0.8750000000000004,
+   "ic_baixo_pp": -0.7500000000000001,
+   "ic_alto_pp": 2.5000000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "tornozelo esq.",
+   "ganho_pp": -0.2499999999999994,
+   "ic_baixo_pp": -1.875,
+   "ic_alto_pp": 1.3750000000000007,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "quadril dir.",
+   "ganho_pp": -0.625000000000001,
+   "ic_baixo_pp": -2.5000000000000004,
+   "ic_alto_pp": 1.249999999999999,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "joelho dir.",
+   "ganho_pp": -1.3750000000000007,
+   "ic_baixo_pp": -3.6249999999999996,
+   "ic_alto_pp": 0.7499999999999993,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "tornozelo dir.",
+   "ganho_pp": -0.3749999999999998,
+   "ic_baixo_pp": -2.6249999999999996,
+   "ic_alto_pp": 1.8749999999999996,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "cabeça",
+   "ganho_pp": 6.938893903907228e-16,
+   "ic_baixo_pp": -1.249999999999999,
+   "ic_alto_pp": 1.2500000000000002,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "ombro dir.",
+   "ganho_pp": -1.8749999999999996,
+   "ic_baixo_pp": -3.2499999999999996,
+   "ic_alto_pp": -0.49999999999999956,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "cotovelo dir.",
+   "ganho_pp": -1.6249999999999998,
+   "ic_baixo_pp": -4.000000000000001,
+   "ic_alto_pp": 0.7499999999999997,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "punho dir.",
+   "ganho_pp": -0.7500000000000002,
+   "ic_baixo_pp": -2.4999999999999996,
+   "ic_alto_pp": 0.8749999999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "ombro esq.",
+   "ganho_pp": 6.938893903907228e-16,
+   "ic_baixo_pp": -1.4999999999999991,
+   "ic_alto_pp": 1.5000000000000009,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "cotovelo esq.",
+   "ganho_pp": -0.25000000000000067,
+   "ic_baixo_pp": -1.8750000000000009,
+   "ic_alto_pp": 1.3749999999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "punho esq.",
+   "ganho_pp": 1.5000000000000009,
+   "ic_baixo_pp": -0.3749999999999992,
+   "ic_alto_pp": 3.375,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "[cabeça]",
+   "ganho_pp": 6.938893903907228e-16,
+   "ic_baixo_pp": -1.249999999999999,
+   "ic_alto_pp": 1.2500000000000002,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "[ombro]",
+   "ganho_pp": -0.9374999999999984,
+   "ic_baixo_pp": -1.9374999999999964,
+   "ic_alto_pp": 1.8752360775309032e-15,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "[cotovelo]",
+   "ganho_pp": -0.9375000000000004,
+   "ic_baixo_pp": -2.5625,
+   "ic_alto_pp": 0.6249999999999987,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "[punho]",
+   "ganho_pp": 0.37500000000000094,
+   "ic_baixo_pp": -1.062499999999999,
+   "ic_alto_pp": 1.7499999999999998,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "[quadril]",
+   "ganho_pp": -0.4374999999999999,
+   "ic_baixo_pp": -1.8749999999999993,
+   "ic_alto_pp": 1.0625,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "[joelho]",
+   "ganho_pp": -0.249999999999998,
+   "ic_baixo_pp": -1.562499999999999,
+   "ic_alto_pp": 1.000000000000003,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F2x",
+   "unidade": "[tornozelo]",
+   "ganho_pp": -0.3124999999999988,
+   "ic_baixo_pp": -1.6874999999999993,
+   "ic_alto_pp": 1.000000000000002,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "global",
+   "ganho_pp": 1.6911764705882355,
+   "ic_baixo_pp": 1.0073529411764701,
+   "ic_alto_pp": 2.3970588235294112,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "quadril esq.",
+   "ganho_pp": 2.6249999999999996,
+   "ic_baixo_pp": 0.12499999999999929,
+   "ic_alto_pp": 5.375,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "joelho esq.",
+   "ganho_pp": 2.3750000000000004,
+   "ic_baixo_pp": 0.6250000000000011,
+   "ic_alto_pp": 4.124999999999999,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "tornozelo esq.",
+   "ganho_pp": 3.875000000000001,
+   "ic_baixo_pp": 1.5000000000000009,
+   "ic_alto_pp": 6.25,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "quadril dir.",
+   "ganho_pp": 1.2499999999999996,
+   "ic_baixo_pp": -1.0000000000000002,
+   "ic_alto_pp": 3.3749999999999987,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "joelho dir.",
+   "ganho_pp": 0.6249999999999997,
+   "ic_baixo_pp": -1.6250000000000004,
+   "ic_alto_pp": 2.875,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "tornozelo dir.",
+   "ganho_pp": 2.8750000000000004,
+   "ic_baixo_pp": 0.8750000000000004,
+   "ic_alto_pp": 5.000000000000001,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "cabeça",
+   "ganho_pp": 1.3750000000000002,
+   "ic_baixo_pp": 0.2499999999999994,
+   "ic_alto_pp": 2.6250000000000004,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "ombro dir.",
+   "ganho_pp": 6.938893903907228e-16,
+   "ic_baixo_pp": -1.6249999999999991,
+   "ic_alto_pp": 1.6250000000000013,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "cotovelo dir.",
+   "ganho_pp": 0.4999999999999998,
+   "ic_baixo_pp": -2.125,
+   "ic_alto_pp": 3.0,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "punho dir.",
+   "ganho_pp": 2.6250000000000004,
+   "ic_baixo_pp": 0.6249999999999999,
+   "ic_alto_pp": 4.875,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "ombro esq.",
+   "ganho_pp": 1.6249999999999987,
+   "ic_baixo_pp": -0.12500000000000053,
+   "ic_alto_pp": 3.3749999999999987,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "cotovelo esq.",
+   "ganho_pp": 2.7499999999999996,
+   "ic_baixo_pp": 0.5000000000000009,
+   "ic_alto_pp": 4.999999999999999,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "punho esq.",
+   "ganho_pp": 3.6250000000000018,
+   "ic_baixo_pp": 1.5000000000000013,
+   "ic_alto_pp": 5.750000000000002,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "[cabeça]",
+   "ganho_pp": 1.3750000000000002,
+   "ic_baixo_pp": 0.2499999999999994,
+   "ic_alto_pp": 2.6250000000000004,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "[ombro]",
+   "ganho_pp": 0.8125000000000003,
+   "ic_baixo_pp": -0.37500000000000144,
+   "ic_alto_pp": 2.0624999999999996,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "[cotovelo]",
+   "ganho_pp": 1.6249999999999993,
+   "ic_baixo_pp": -0.312500000000001,
+   "ic_alto_pp": 3.6250000000000004,
+   "fora_do_zero": false
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "[punho]",
+   "ganho_pp": 3.125000000000001,
+   "ic_baixo_pp": 1.5000000000000002,
+   "ic_alto_pp": 4.937500000000002,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "[quadril]",
+   "ganho_pp": 1.9374999999999993,
+   "ic_baixo_pp": 0.37499999999999906,
+   "ic_alto_pp": 3.5640624999999773,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "[joelho]",
+   "ganho_pp": 1.5000000000000009,
+   "ic_baixo_pp": 0.5,
+   "ic_alto_pp": 2.5,
+   "fora_do_zero": true
+  },
+  {
+   "comparação": "Fp − F",
+   "unidade": "[tornozelo]",
+   "ganho_pp": 3.3750000000000018,
+   "ic_baixo_pp": 1.7500000000000022,
+   "ic_alto_pp": 5.0,
+   "fora_do_zero": true
+  }
+ ]
+}

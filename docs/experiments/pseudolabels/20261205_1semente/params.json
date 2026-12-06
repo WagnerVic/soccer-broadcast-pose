@@ -1,0 +1,99 @@
+{
+  "runs": [
+    {
+      "started": "2026-12-05T18:45:04",
+      "git_commit": "c850b91",
+      "steps": [
+        "s1/manifests_L50-150",
+        "s1/L50/A/train",
+        "s1/L50/A/eval",
+        "s1/L150/A/train",
+        "s1/L150/A/eval",
+        "s1/F/train",
+        "s1/F/eval",
+        "s1/F/views_test",
+        "s1/F2x/train",
+        "s1/F2x/eval"
+      ],
+      "finished": "2026-12-05T22:18:12"
+    },
+    {
+      "started": "2026-12-05T22:18:39",
+      "git_commit": "c850b91",
+      "steps": [
+        "s1/manifests_L50-150",
+        "s1/L50/A/train",
+        "s1/L50/A/eval",
+        "s1/L150/A/train",
+        "s1/L150/A/eval",
+        "s1/F/train",
+        "s1/F/eval",
+        "s1/F/views_test"
+      ],
+      "finished": "2026-12-05T22:18:39"
+    },
+    {
+      "started": "2026-12-05T22:18:53",
+      "git_commit": "c850b91",
+      "steps": [
+        "s1/manifests_L50-150",
+        "s1/L50/A/train",
+        "s1/L50/A/eval",
+        "s1/L50/pool",
+        "s1/L150/A/train",
+        "s1/L150/A/eval",
+        "s1/L150/pool"
+      ],
+      "finished": "2026-12-05T22:22:45"
+    },
+    {
+      "started": "2026-12-05T22:43:01",
+      "git_commit": "c850b91",
+      "steps": [
+        "external",
+        "s1/manifests_L50-150",
+        "s1/F/train",
+        "s1/F/eval",
+        "s1/F/views_test",
+        "s1/F2x/train",
+        "s1/F2x/eval",
+        "s1/Fp/views_external",
+        "s1/Fp/pseudo",
+        "s1/Fp/pretrain",
+        "s1/Fp/labels",
+        "s1/Fp/eval"
+      ],
+      "finished": "2026-12-06T00:34:45"
+    },
+    {
+      "started": "2026-12-06T00:35:18",
+      "git_commit": "c850b91",
+      "steps": [
+        "s1/manifests_L50-150",
+        "s1/L50/A/train",
+        "s1/L50/A/eval",
+        "s1/L50/pool",
+        "s1/L50/B/pseudo",
+        "s1/L50/B/pretrain",
+        "s1/L50/B/finetune",
+        "s1/L50/B/eval",
+        "s1/L50/C/pseudo",
+        "s1/L50/C/pretrain",
+        "s1/L50/C/finetune",
+        "s1/L50/C/eval",
+        "s1/L150/A/train",
+        "s1/L150/A/eval",
+        "s1/L150/pool",
+        "s1/L150/B/pseudo",
+        "s1/L150/B/pretrain",
+        "s1/L150/B/finetune",
+        "s1/L150/B/eval",
+        "s1/L150/C/pseudo",
+        "s1/L150/C/pretrain",
+        "s1/L150/C/finetune",
+        "s1/L150/C/eval"
+      ],
+      "finished": "2026-12-06T03:38:03"
+    }
+  ]
+}

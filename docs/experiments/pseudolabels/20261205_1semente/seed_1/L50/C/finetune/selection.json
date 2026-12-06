@@ -1,0 +1,44 @@
+{
+  "mode": "finetune",
+  "seed": 1,
+  "iters": 250,
+  "train_manifest": "runs/20261205_runpod_1semente/manifests/seed_1/labels_L50.json",
+  "batch_size": 64,
+  "git_commit": "c850b91",
+  "phases": [
+    {
+      "phase": 1,
+      "iters": 250,
+      "frozen": 1,
+      "optim_phase": 3,
+      "val_interval": 50,
+      "load_from": "runs/20261205_runpod_1semente/seed_1/L50/C/pretrain/best_PCK.pth",
+      "best": "runs/20261205_runpod_1semente/seed_1/L50/C/finetune/fase1/best_PCK_iter_50.pth",
+      "pck_selection": 0.556765,
+      "curve": [
+        [
+          0,
+          0.5567647058823529
+        ],
+        [
+          0,
+          0.5052941176470588
+        ],
+        [
+          0,
+          0.4864705882352941
+        ],
+        [
+          0,
+          0.4885294117647059
+        ],
+        [
+          0,
+          0.4935294117647059
+        ]
+      ]
+    }
+  ],
+  "final_phase": 1,
+  "final_checkpoint": "runs/20261205_runpod_1semente/seed_1/L50/C/finetune/fase1/best_PCK_iter_50.pth"
+}

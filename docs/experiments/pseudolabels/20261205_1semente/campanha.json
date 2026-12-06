@@ -1,0 +1,12 @@
+{
+  "ref": "runpod-20261205b",
+  "commit": "c850b9195afbcdd91b09356772eaf642a791dc48",
+  "params": {
+    "run": "20261205_runpod_1semente",
+    "seeds": "1",
+    "budgets": "50 150",
+    "iters": 7500,
+    "seeds_l50_extra": ""
+  },
+  "criado": "2026-12-05T18:45:03"
+}

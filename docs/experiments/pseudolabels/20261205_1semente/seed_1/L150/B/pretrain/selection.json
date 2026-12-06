@@ -1,0 +1,166 @@
+{
+  "mode": "three_phase",
+  "seed": 1,
+  "iters": 7500,
+  "train_manifest": "runs/20261205_runpod_1semente/seed_1/L150/B/pseudo/pseudo.json",
+  "batch_size": 64,
+  "git_commit": "c850b91",
+  "phases": [
+    {
+      "phase": 1,
+      "iters": 2250,
+      "frozen": 4,
+      "optim_phase": 1,
+      "val_interval": 250,
+      "load_from": "checkpoints/rtmpose-x_coco.pth",
+      "best": "runs/20261205_runpod_1semente/seed_1/L150/B/pretrain/fase1/best_PCK_iter_2250.pth",
+      "pck_selection": 0.583529,
+      "curve": [
+        [
+          0,
+          0.45029411764705884
+        ],
+        [
+          0,
+          0.5402941176470588
+        ],
+        [
+          0,
+          0.56
+        ],
+        [
+          0,
+          0.5694117647058824
+        ],
+        [
+          0,
+          0.5755882352941176
+        ],
+        [
+          0,
+          0.5811764705882353
+        ],
+        [
+          0,
+          0.5773529411764706
+        ],
+        [
+          0,
+          0.5791176470588235
+        ],
+        [
+          0,
+          0.5832352941176471
+        ],
+        [
+          0,
+          0.495
+        ],
+        [
+          0,
+          0.5676470588235294
+        ],
+        [
+          0,
+          0.5961764705882353
+        ],
+        [
+          0,
+          0.605
+        ],
+        [
+          0,
+          0.6194117647058823
+        ],
+        [
+          0,
+          0.6214705882352941
+        ],
+        [
+          0,
+          0.6288235294117647
+        ],
+        [
+          0,
+          0.6282352941176471
+        ],
+        [
+          0,
+          0.6288235294117647
+        ],
+        [
+          0,
+          0.6341176470588236
+        ],
+        [
+          0,
+          0.6344117647058823
+        ],
+        [
+          0,
+          0.6338235294117647
+        ],
+        [
+          0,
+          0.49970588235294117
+        ],
+        [
+          0,
+          0.5367647058823529
+        ],
+        [
+          0,
+          0.5494117647058824
+        ],
+        [
+          0,
+          0.5608823529411765
+        ],
+        [
+          0,
+          0.5711764705882353
+        ],
+        [
+          0,
+          0.5752941176470588
+        ],
+        [
+          0,
+          0.5823529411764706
+        ],
+        [
+          0,
+          0.5870588235294117
+        ],
+        [
+          0,
+          0.5908823529411765
+        ]
+      ]
+    },
+    {
+      "phase": 2,
+      "iters": 3000,
+      "frozen": 2,
+      "optim_phase": 2,
+      "val_interval": 250,
+      "load_from": "runs/20261205_runpod_1semente/seed_1/L150/B/pretrain/fase1/best_PCK_iter_2250.pth",
+      "best": "runs/20261205_runpod_1semente/seed_1/L150/B/pretrain/fase2/best_PCK_iter_2750.pth",
+      "pck_selection": 0.634118,
+      "curve": []
+    },
+    {
+      "phase": 3,
+      "iters": 2250,
+      "frozen": 1,
+      "optim_phase": 3,
+      "val_interval": 250,
+      "load_from": "runs/20261205_runpod_1semente/seed_1/L150/B/pretrain/fase2/best_PCK_iter_2750.pth",
+      "best": "runs/20261205_runpod_1semente/seed_1/L150/B/pretrain/fase3/best_PCK_iter_2250.pth",
+      "pck_selection": 0.590882,
+      "curve": []
+    }
+  ],
+  "final_phase": 2,
+  "final_checkpoint": "runs/20261205_runpod_1semente/seed_1/L150/B/pretrain/fase2/best_PCK_iter_2750.pth"
+}

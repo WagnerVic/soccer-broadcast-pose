@@ -1,0 +1,740 @@
+[
+  {
+    "id": "s1/manifests_L50-150",
+    "seed": 1,
+    "arm": "-",
+    "name": "manifests",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/make_manifests.py",
+      "--data-dir",
+      "data/3dsp",
+      "--split-config",
+      "configs/split_selection.json",
+      "--out-dir",
+      "runs/20261205_runpod_1semente/manifests",
+      "--seeds",
+      "1",
+      "--budgets",
+      "50",
+      "150"
+    ],
+    "output": "runs/20261205_runpod_1semente/manifests/seed_1/pool_L150.json",
+    "gpu": false,
+    "deps": [],
+    "workdir": null,
+    "inputs": [
+      "configs/split_selection.json"
+    ]
+  },
+  {
+    "id": "s1/L50/A/train",
+    "seed": 1,
+    "arm": "A-L50",
+    "name": "train",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/train_iters.py",
+      "--mode",
+      "three_phase",
+      "--train-manifest",
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L50.json",
+      "--selection-manifest",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "--work-dir",
+      "runs/20261205_runpod_1semente/seed_1/L50/A",
+      "--seed",
+      "1",
+      "--data-dir",
+      "data/3dsp",
+      "--iters",
+      "7500"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L50/A/best_PCK.pth",
+    "gpu": true,
+    "deps": [
+      "s1/manifests_L50-150"
+    ],
+    "workdir": "runs/20261205_runpod_1semente/seed_1/L50/A",
+    "inputs": [
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L50.json",
+      "runs/20261205_runpod_1semente/manifests/selection.json"
+    ]
+  },
+  {
+    "id": "s1/L50/A/eval",
+    "seed": 1,
+    "arm": "A-L50",
+    "name": "eval_test",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/evaluation/evaluate.py",
+      "--checkpoint",
+      "runs/20261205_runpod_1semente/seed_1/L50/A/best_PCK.pth",
+      "--config",
+      "configs/cenario_d.py",
+      "--split",
+      "test",
+      "--split-config",
+      "configs/split_selection.json",
+      "--data-dir",
+      "data/3dsp",
+      "--output-dir",
+      "runs/20261205_runpod_1semente/seed_1/L50/A/tables",
+      "--save-predictions",
+      "runs/20261205_runpod_1semente/seed_1/L50/A/preds_test.npz"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L50/A/preds_test.npz",
+    "gpu": true,
+    "deps": [
+      "s1/L50/A/train"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L50/A/best_PCK.pth"
+    ]
+  },
+  {
+    "id": "s1/L50/pool",
+    "seed": 1,
+    "arm": "A-L50",
+    "name": "views_pool",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/predict_views.py",
+      "--checkpoint",
+      "runs/20261205_runpod_1semente/seed_1/L50/A/best_PCK.pth",
+      "--config",
+      "configs/cenario_d.py",
+      "--manifest",
+      "runs/20261205_runpod_1semente/manifests/seed_1/pool_L50.json",
+      "--data-dir",
+      "data/3dsp",
+      "--output",
+      "runs/20261205_runpod_1semente/seed_1/L50/A/views_pool.npz"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L50/A/views_pool.npz",
+    "gpu": true,
+    "deps": [
+      "s1/L50/A/train"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L50/A/best_PCK.pth",
+      "runs/20261205_runpod_1semente/manifests/seed_1/pool_L50.json"
+    ]
+  },
+  {
+    "id": "s1/L50/B/pseudo",
+    "seed": 1,
+    "arm": "B-L50",
+    "name": "pseudo",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/build_pseudolabels.py",
+      "--views",
+      "runs/20261205_runpod_1semente/seed_1/L50/A/views_pool.npz",
+      "--rule",
+      "fixed_ratio",
+      "--out-dir",
+      "runs/20261205_runpod_1semente/seed_1/L50/B/pseudo",
+      "--seed",
+      "1"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L50/B/pseudo/pseudo.json",
+    "gpu": false,
+    "deps": [
+      "s1/L50/pool"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L50/A/views_pool.npz"
+    ]
+  },
+  {
+    "id": "s1/L50/B/pretrain",
+    "seed": 1,
+    "arm": "B-L50",
+    "name": "train",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/train_iters.py",
+      "--mode",
+      "three_phase",
+      "--train-manifest",
+      "runs/20261205_runpod_1semente/seed_1/L50/B/pseudo/pseudo.json",
+      "--selection-manifest",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "--work-dir",
+      "runs/20261205_runpod_1semente/seed_1/L50/B/pretrain",
+      "--seed",
+      "1",
+      "--data-dir",
+      "data/3dsp",
+      "--iters",
+      "7500"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L50/B/pretrain/best_PCK.pth",
+    "gpu": true,
+    "deps": [
+      "s1/L50/B/pseudo"
+    ],
+    "workdir": "runs/20261205_runpod_1semente/seed_1/L50/B/pretrain",
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L50/B/pseudo/pseudo.json",
+      "runs/20261205_runpod_1semente/manifests/selection.json"
+    ]
+  },
+  {
+    "id": "s1/L50/B/finetune",
+    "seed": 1,
+    "arm": "B-L50",
+    "name": "finetune",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/train_iters.py",
+      "--mode",
+      "finetune",
+      "--train-manifest",
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L50.json",
+      "--selection-manifest",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "--work-dir",
+      "runs/20261205_runpod_1semente/seed_1/L50/B/finetune",
+      "--seed",
+      "1",
+      "--data-dir",
+      "data/3dsp",
+      "--load-from",
+      "runs/20261205_runpod_1semente/seed_1/L50/B/pretrain/best_PCK.pth"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L50/B/finetune/best_PCK.pth",
+    "gpu": true,
+    "deps": [
+      "s1/L50/B/pretrain"
+    ],
+    "workdir": "runs/20261205_runpod_1semente/seed_1/L50/B/finetune",
+    "inputs": [
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L50.json",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "runs/20261205_runpod_1semente/seed_1/L50/B/pretrain/best_PCK.pth"
+    ]
+  },
+  {
+    "id": "s1/L50/B/eval",
+    "seed": 1,
+    "arm": "B-L50",
+    "name": "eval_test",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/evaluation/evaluate.py",
+      "--checkpoint",
+      "runs/20261205_runpod_1semente/seed_1/L50/B/finetune/best_PCK.pth",
+      "--config",
+      "configs/cenario_d.py",
+      "--split",
+      "test",
+      "--split-config",
+      "configs/split_selection.json",
+      "--data-dir",
+      "data/3dsp",
+      "--output-dir",
+      "runs/20261205_runpod_1semente/seed_1/L50/B/tables",
+      "--save-predictions",
+      "runs/20261205_runpod_1semente/seed_1/L50/B/preds_test.npz"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L50/B/preds_test.npz",
+    "gpu": true,
+    "deps": [
+      "s1/L50/B/finetune"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L50/B/finetune/best_PCK.pth"
+    ]
+  },
+  {
+    "id": "s1/L50/C/pseudo",
+    "seed": 1,
+    "arm": "C-L50",
+    "name": "pseudo",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/build_pseudolabels.py",
+      "--views",
+      "runs/20261205_runpod_1semente/seed_1/L50/A/views_pool.npz",
+      "--rule",
+      "density",
+      "--out-dir",
+      "runs/20261205_runpod_1semente/seed_1/L50/C/pseudo",
+      "--seed",
+      "1"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L50/C/pseudo/pseudo.json",
+    "gpu": false,
+    "deps": [
+      "s1/L50/pool"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L50/A/views_pool.npz"
+    ]
+  },
+  {
+    "id": "s1/L50/C/pretrain",
+    "seed": 1,
+    "arm": "C-L50",
+    "name": "train",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/train_iters.py",
+      "--mode",
+      "three_phase",
+      "--train-manifest",
+      "runs/20261205_runpod_1semente/seed_1/L50/C/pseudo/pseudo.json",
+      "--selection-manifest",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "--work-dir",
+      "runs/20261205_runpod_1semente/seed_1/L50/C/pretrain",
+      "--seed",
+      "1",
+      "--data-dir",
+      "data/3dsp",
+      "--iters",
+      "7500"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L50/C/pretrain/best_PCK.pth",
+    "gpu": true,
+    "deps": [
+      "s1/L50/C/pseudo"
+    ],
+    "workdir": "runs/20261205_runpod_1semente/seed_1/L50/C/pretrain",
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L50/C/pseudo/pseudo.json",
+      "runs/20261205_runpod_1semente/manifests/selection.json"
+    ]
+  },
+  {
+    "id": "s1/L50/C/finetune",
+    "seed": 1,
+    "arm": "C-L50",
+    "name": "finetune",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/train_iters.py",
+      "--mode",
+      "finetune",
+      "--train-manifest",
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L50.json",
+      "--selection-manifest",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "--work-dir",
+      "runs/20261205_runpod_1semente/seed_1/L50/C/finetune",
+      "--seed",
+      "1",
+      "--data-dir",
+      "data/3dsp",
+      "--load-from",
+      "runs/20261205_runpod_1semente/seed_1/L50/C/pretrain/best_PCK.pth"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L50/C/finetune/best_PCK.pth",
+    "gpu": true,
+    "deps": [
+      "s1/L50/C/pretrain"
+    ],
+    "workdir": "runs/20261205_runpod_1semente/seed_1/L50/C/finetune",
+    "inputs": [
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L50.json",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "runs/20261205_runpod_1semente/seed_1/L50/C/pretrain/best_PCK.pth"
+    ]
+  },
+  {
+    "id": "s1/L50/C/eval",
+    "seed": 1,
+    "arm": "C-L50",
+    "name": "eval_test",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/evaluation/evaluate.py",
+      "--checkpoint",
+      "runs/20261205_runpod_1semente/seed_1/L50/C/finetune/best_PCK.pth",
+      "--config",
+      "configs/cenario_d.py",
+      "--split",
+      "test",
+      "--split-config",
+      "configs/split_selection.json",
+      "--data-dir",
+      "data/3dsp",
+      "--output-dir",
+      "runs/20261205_runpod_1semente/seed_1/L50/C/tables",
+      "--save-predictions",
+      "runs/20261205_runpod_1semente/seed_1/L50/C/preds_test.npz"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L50/C/preds_test.npz",
+    "gpu": true,
+    "deps": [
+      "s1/L50/C/finetune"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L50/C/finetune/best_PCK.pth"
+    ]
+  },
+  {
+    "id": "s1/L150/A/train",
+    "seed": 1,
+    "arm": "A-L150",
+    "name": "train",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/train_iters.py",
+      "--mode",
+      "three_phase",
+      "--train-manifest",
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L150.json",
+      "--selection-manifest",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "--work-dir",
+      "runs/20261205_runpod_1semente/seed_1/L150/A",
+      "--seed",
+      "1",
+      "--data-dir",
+      "data/3dsp",
+      "--iters",
+      "7500"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L150/A/best_PCK.pth",
+    "gpu": true,
+    "deps": [
+      "s1/manifests_L50-150"
+    ],
+    "workdir": "runs/20261205_runpod_1semente/seed_1/L150/A",
+    "inputs": [
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L150.json",
+      "runs/20261205_runpod_1semente/manifests/selection.json"
+    ]
+  },
+  {
+    "id": "s1/L150/A/eval",
+    "seed": 1,
+    "arm": "A-L150",
+    "name": "eval_test",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/evaluation/evaluate.py",
+      "--checkpoint",
+      "runs/20261205_runpod_1semente/seed_1/L150/A/best_PCK.pth",
+      "--config",
+      "configs/cenario_d.py",
+      "--split",
+      "test",
+      "--split-config",
+      "configs/split_selection.json",
+      "--data-dir",
+      "data/3dsp",
+      "--output-dir",
+      "runs/20261205_runpod_1semente/seed_1/L150/A/tables",
+      "--save-predictions",
+      "runs/20261205_runpod_1semente/seed_1/L150/A/preds_test.npz"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L150/A/preds_test.npz",
+    "gpu": true,
+    "deps": [
+      "s1/L150/A/train"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L150/A/best_PCK.pth"
+    ]
+  },
+  {
+    "id": "s1/L150/pool",
+    "seed": 1,
+    "arm": "A-L150",
+    "name": "views_pool",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/predict_views.py",
+      "--checkpoint",
+      "runs/20261205_runpod_1semente/seed_1/L150/A/best_PCK.pth",
+      "--config",
+      "configs/cenario_d.py",
+      "--manifest",
+      "runs/20261205_runpod_1semente/manifests/seed_1/pool_L150.json",
+      "--data-dir",
+      "data/3dsp",
+      "--output",
+      "runs/20261205_runpod_1semente/seed_1/L150/A/views_pool.npz"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L150/A/views_pool.npz",
+    "gpu": true,
+    "deps": [
+      "s1/L150/A/train"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L150/A/best_PCK.pth",
+      "runs/20261205_runpod_1semente/manifests/seed_1/pool_L150.json"
+    ]
+  },
+  {
+    "id": "s1/L150/B/pseudo",
+    "seed": 1,
+    "arm": "B-L150",
+    "name": "pseudo",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/build_pseudolabels.py",
+      "--views",
+      "runs/20261205_runpod_1semente/seed_1/L150/A/views_pool.npz",
+      "--rule",
+      "fixed_ratio",
+      "--out-dir",
+      "runs/20261205_runpod_1semente/seed_1/L150/B/pseudo",
+      "--seed",
+      "1"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L150/B/pseudo/pseudo.json",
+    "gpu": false,
+    "deps": [
+      "s1/L150/pool"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L150/A/views_pool.npz"
+    ]
+  },
+  {
+    "id": "s1/L150/B/pretrain",
+    "seed": 1,
+    "arm": "B-L150",
+    "name": "train",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/train_iters.py",
+      "--mode",
+      "three_phase",
+      "--train-manifest",
+      "runs/20261205_runpod_1semente/seed_1/L150/B/pseudo/pseudo.json",
+      "--selection-manifest",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "--work-dir",
+      "runs/20261205_runpod_1semente/seed_1/L150/B/pretrain",
+      "--seed",
+      "1",
+      "--data-dir",
+      "data/3dsp",
+      "--iters",
+      "7500"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L150/B/pretrain/best_PCK.pth",
+    "gpu": true,
+    "deps": [
+      "s1/L150/B/pseudo"
+    ],
+    "workdir": "runs/20261205_runpod_1semente/seed_1/L150/B/pretrain",
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L150/B/pseudo/pseudo.json",
+      "runs/20261205_runpod_1semente/manifests/selection.json"
+    ]
+  },
+  {
+    "id": "s1/L150/B/finetune",
+    "seed": 1,
+    "arm": "B-L150",
+    "name": "finetune",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/train_iters.py",
+      "--mode",
+      "finetune",
+      "--train-manifest",
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L150.json",
+      "--selection-manifest",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "--work-dir",
+      "runs/20261205_runpod_1semente/seed_1/L150/B/finetune",
+      "--seed",
+      "1",
+      "--data-dir",
+      "data/3dsp",
+      "--load-from",
+      "runs/20261205_runpod_1semente/seed_1/L150/B/pretrain/best_PCK.pth"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L150/B/finetune/best_PCK.pth",
+    "gpu": true,
+    "deps": [
+      "s1/L150/B/pretrain"
+    ],
+    "workdir": "runs/20261205_runpod_1semente/seed_1/L150/B/finetune",
+    "inputs": [
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L150.json",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "runs/20261205_runpod_1semente/seed_1/L150/B/pretrain/best_PCK.pth"
+    ]
+  },
+  {
+    "id": "s1/L150/B/eval",
+    "seed": 1,
+    "arm": "B-L150",
+    "name": "eval_test",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/evaluation/evaluate.py",
+      "--checkpoint",
+      "runs/20261205_runpod_1semente/seed_1/L150/B/finetune/best_PCK.pth",
+      "--config",
+      "configs/cenario_d.py",
+      "--split",
+      "test",
+      "--split-config",
+      "configs/split_selection.json",
+      "--data-dir",
+      "data/3dsp",
+      "--output-dir",
+      "runs/20261205_runpod_1semente/seed_1/L150/B/tables",
+      "--save-predictions",
+      "runs/20261205_runpod_1semente/seed_1/L150/B/preds_test.npz"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L150/B/preds_test.npz",
+    "gpu": true,
+    "deps": [
+      "s1/L150/B/finetune"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L150/B/finetune/best_PCK.pth"
+    ]
+  },
+  {
+    "id": "s1/L150/C/pseudo",
+    "seed": 1,
+    "arm": "C-L150",
+    "name": "pseudo",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/build_pseudolabels.py",
+      "--views",
+      "runs/20261205_runpod_1semente/seed_1/L150/A/views_pool.npz",
+      "--rule",
+      "density",
+      "--out-dir",
+      "runs/20261205_runpod_1semente/seed_1/L150/C/pseudo",
+      "--seed",
+      "1"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L150/C/pseudo/pseudo.json",
+    "gpu": false,
+    "deps": [
+      "s1/L150/pool"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L150/A/views_pool.npz"
+    ]
+  },
+  {
+    "id": "s1/L150/C/pretrain",
+    "seed": 1,
+    "arm": "C-L150",
+    "name": "train",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/train_iters.py",
+      "--mode",
+      "three_phase",
+      "--train-manifest",
+      "runs/20261205_runpod_1semente/seed_1/L150/C/pseudo/pseudo.json",
+      "--selection-manifest",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "--work-dir",
+      "runs/20261205_runpod_1semente/seed_1/L150/C/pretrain",
+      "--seed",
+      "1",
+      "--data-dir",
+      "data/3dsp",
+      "--iters",
+      "7500"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L150/C/pretrain/best_PCK.pth",
+    "gpu": true,
+    "deps": [
+      "s1/L150/C/pseudo"
+    ],
+    "workdir": "runs/20261205_runpod_1semente/seed_1/L150/C/pretrain",
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L150/C/pseudo/pseudo.json",
+      "runs/20261205_runpod_1semente/manifests/selection.json"
+    ]
+  },
+  {
+    "id": "s1/L150/C/finetune",
+    "seed": 1,
+    "arm": "C-L150",
+    "name": "finetune",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/pseudolabels/train_iters.py",
+      "--mode",
+      "finetune",
+      "--train-manifest",
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L150.json",
+      "--selection-manifest",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "--work-dir",
+      "runs/20261205_runpod_1semente/seed_1/L150/C/finetune",
+      "--seed",
+      "1",
+      "--data-dir",
+      "data/3dsp",
+      "--load-from",
+      "runs/20261205_runpod_1semente/seed_1/L150/C/pretrain/best_PCK.pth"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L150/C/finetune/best_PCK.pth",
+    "gpu": true,
+    "deps": [
+      "s1/L150/C/pretrain"
+    ],
+    "workdir": "runs/20261205_runpod_1semente/seed_1/L150/C/finetune",
+    "inputs": [
+      "runs/20261205_runpod_1semente/manifests/seed_1/labels_L150.json",
+      "runs/20261205_runpod_1semente/manifests/selection.json",
+      "runs/20261205_runpod_1semente/seed_1/L150/C/pretrain/best_PCK.pth"
+    ]
+  },
+  {
+    "id": "s1/L150/C/eval",
+    "seed": 1,
+    "arm": "C-L150",
+    "name": "eval_test",
+    "cmd": [
+      "/content/football-orient-pose/.venv-mmpose/bin/python",
+      "scripts/evaluation/evaluate.py",
+      "--checkpoint",
+      "runs/20261205_runpod_1semente/seed_1/L150/C/finetune/best_PCK.pth",
+      "--config",
+      "configs/cenario_d.py",
+      "--split",
+      "test",
+      "--split-config",
+      "configs/split_selection.json",
+      "--data-dir",
+      "data/3dsp",
+      "--output-dir",
+      "runs/20261205_runpod_1semente/seed_1/L150/C/tables",
+      "--save-predictions",
+      "runs/20261205_runpod_1semente/seed_1/L150/C/preds_test.npz"
+    ],
+    "output": "runs/20261205_runpod_1semente/seed_1/L150/C/preds_test.npz",
+    "gpu": true,
+    "deps": [
+      "s1/L150/C/finetune"
+    ],
+    "workdir": null,
+    "inputs": [
+      "runs/20261205_runpod_1semente/seed_1/L150/C/finetune/best_PCK.pth"
+    ]
+  }
+]

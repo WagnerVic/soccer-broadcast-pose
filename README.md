@@ -1,3 +1,6 @@
+> **Trabalho final de Aprendizado de Máquina Não Supervisionado (INF0425, UFG, 2026/2):** o guia desta branch
+> para o trabalho está em [`AMNS.md`](AMNS.md).
+
 <div align="center">
 
 # A Quantitative Pipeline for Soccer Player Pose Estimation in Broadcast Video

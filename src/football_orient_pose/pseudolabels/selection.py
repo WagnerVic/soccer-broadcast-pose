@@ -84,6 +84,26 @@ def _per_joint(values: np.ndarray) -> dict[str, float]:
     return {str(j): round(float(values[j]), 6) for j in H3WB_PREDICTED_IDS}
 
 
+def mixture_features(spread: np.ndarray, conf: np.ndarray) -> np.ndarray:
+    """Variáveis da mistura de uma articulação, (n, 2): −log(dispersão + ε) e confiança."""
+    return np.stack([-np.log(spread + DISP_EPS), conf], axis=1)
+
+
+def fit_mixtures(features: np.ndarray, seed: int = 0,
+                 ks: tuple[int, ...] = (1, 2, 3)) -> tuple[np.ndarray, dict]:
+    """Padroniza as variáveis e ajusta uma mistura de gaussianas (EM) para cada k.
+
+    Devolve os escores padronizados e ``{k: mistura ajustada}``; ``fits[k].bic(z)`` dá o BIC.
+    """
+    from sklearn.mixture import GaussianMixture
+
+    z = np.asarray(features, dtype=np.float64)
+    z = (z - z.mean(0)) / (z.std(0) + 1e-9)
+    fits = {k: GaussianMixture(k, covariance_type="full", n_init=3, random_state=seed).fit(z)
+            for k in ks}
+    return z, fits
+
+
 def mixture_posterior(features: np.ndarray, seed: int = 0) -> tuple[np.ndarray, float, int]:
     """Mistura de 2 gaussianas (EM) sobre escores padronizados, sem rótulo.
 
@@ -91,12 +111,7 @@ def mixture_posterior(features: np.ndarray, seed: int = 0) -> tuple[np.ndarray, 
     componente confiável (o de maior média na primeira coluna), o peso dele e o número de
     componentes (1 a 3) que o BIC preferiria, só para registro.
     """
-    from sklearn.mixture import GaussianMixture
-
-    z = np.asarray(features, dtype=np.float64)
-    z = (z - z.mean(0)) / (z.std(0) + 1e-9)
-    fits = {k: GaussianMixture(k, covariance_type="full", n_init=3, random_state=seed).fit(z)
-            for k in (1, 2, 3)}
+    z, fits = fit_mixtures(features, seed)
     best_k = min(fits, key=lambda k: fits[k].bic(z))
     gm = fits[2]
     c = int(np.argmax(gm.means_[:, 0]))
@@ -136,7 +151,7 @@ def select(views: np.ndarray, *, label: str, ranking: str, quantity: str, seed: 
         score[idx, j] = {"stability": lambda: rank01(st), "confidence": lambda: rank01(cf),
                          "both": lambda: rank01(st) + rank01(cf)}[ranking]()
         if quantity == "mixture":
-            feats = np.stack([-np.log(spread[idx, j] + DISP_EPS), cf], axis=1)
+            feats = mixture_features(spread[idx, j], cf)
             post, weight[j], bic_k[j] = mixture_posterior(feats, seed)
             fraction[j] = float((post > 0.5).mean())
         elif quantity != "fixed":

@@ -342,3 +342,93 @@ def test_budgets_come_from_the_argument(run, tmp_path) -> None:
                                            "frac-C-L20-L50"]
     ref = mod.build_comparisons(mod.load_all(run, list(SEEDS), [50, 150]), None)
     assert [r["mean_diff"] for r in rows[:5]] == pytest.approx([r["mean_diff"] for r in ref[:5]])
+
+
+# ── uma semente (--uma-semente) ──────────────────────────────────────────────────────────────
+
+
+def _one_seed(run: Path, tmp_path: Path, seed: int = 1) -> Path:
+    """Cópia do run só com uma semente, como a campanha de 05/12."""
+    one = tmp_path / "one"
+    shutil.copytree(run / f"seed_{seed}", one / f"seed_{seed}")
+    return one
+
+
+def test_single_seed_is_descriptive_with_clip_bootstrap(run, tmp_path) -> None:
+    from football_orient_pose.pseudolabels.stats import bootstrap_clips
+
+    mod = _load()
+    arms = mod.load_all(_one_seed(run, tmp_path), [1], [50, 150])
+    rows = mod.build_comparisons(arms, _fm_json(tmp_path / "fm.json"), single=True)
+    assert [r["id"] for r in rows] == ["B-A-L50", "B-A-L150", "C-B-L50", "C-B-L150",
+                                       "frac-C-L50-L150", "Fm-F-DFULL", "Fm-F", "Fp-F"]
+    assert [r["status"] for r in rows] == ["descritiva"] * 5 + ["ok"] + ["descritiva"] * 2
+    assert all(r["p_holm"] is None for r in rows)
+    pairs = {0: ("B-L50", "A-L50"), 1: ("B-L150", "A-L150"), 2: ("C-L50", "B-L50"),
+             3: ("C-L150", "B-L150"), 6: ("Fm", "F"), 7: ("Fp", "F")}
+    for i, (x, y) in pairs.items():
+        r, ax, ay = rows[i], arms[x][1], arms[y][1]
+        assert r["mean_diff"] == pytest.approx(ax.summary["pck_02"] - ay.summary["pck_02"])
+        ci = bootstrap_clips(ax.per_clip, ay.per_clip)
+        assert (r["ci_low"], r["ci_high"]) == pytest.approx((ci.low, ci.high))
+        assert r["t"] is None and r["p"] is None and r["n"] == 1
+        assert r["reading"] in ("maior", "menor", "não se distinguiu")
+
+
+def test_single_seed_keeps_the_ten_model_test_unadjusted(run, tmp_path) -> None:
+    mod = _load()
+    arms = mod.load_all(_one_seed(run, tmp_path), [1], [50, 150])
+    fm = mod.build_comparisons(arms, _fm_json(tmp_path / "fm.json", p=0.012), single=True)[5]
+    # com Holm sobre 8 o p viraria 0,096 e deixaria de ser significativo
+    assert fm["p"] == 0.012 and fm["significant"] is True and fm["p_holm"] is None
+    assert fm["reading"] == "maior"  # mean_diff = +0,004 no JSON de teste
+    fm = mod.build_comparisons(arms, _fm_json(tmp_path / "fm2.json", p=0.06), single=True)[5]
+    assert fm["significant"] is False and fm["reading"] == "não se distinguiu"
+
+
+def test_single_seed_fraction_uses_the_seed_summaries(run, tmp_path) -> None:
+    mod = _load()
+    arms = mod.load_all(_one_seed(run, tmp_path), [1], [50, 150])
+    p = {k: arms[k][1].summary["pck_02"] for k in ("C-L50", "A-L50", "C-L150", "A-L150", "F")}
+    expect = ((p["C-L50"] - p["A-L50"]) / (p["F"] - p["A-L50"])
+              - (p["C-L150"] - p["A-L150"]) / (p["F"] - p["A-L150"]))
+    fr = mod.build_comparisons(arms, None, single=True)[4]
+    assert fr["unit"] == "fração" and fr["mean_diff"] == pytest.approx(expect)
+    ci = bootstrap_statistic([arms[k][1].per_clip for k in p], mod._fraction_gap)
+    assert (fr["ci_low"], fr["ci_high"]) == pytest.approx((ci.low, ci.high))
+    table = mod.fraction_table(arms, [50, 150])
+    c50 = next(r for r in table if (r["arm"], r["budget"]) == ("C", 50))
+    assert c50["mean"] == pytest.approx((p["C-L50"] - p["A-L50"]) / (p["F"] - p["A-L50"]))
+    assert c50["ci_low"] < c50["ci_high"]
+
+
+@pytest.mark.parametrize("diff, low, high, unit, expect", [
+    (0.010, 0.002, 0.018, "pp", "maior"),
+    (-0.010, -0.018, -0.002, "pp", "menor"),
+    (0.010, -0.001, 0.021, "pp", "não se distinguiu"),  # IC cruza o zero
+    (0.004, 0.001, 0.007, "pp", "não se distinguiu"),   # IC fora do zero, mas ≤ 0,5 pp
+    (0.005, 0.001, 0.009, "pp", "não se distinguiu"),   # exatamente 0,5 pp ainda empata
+    (0.006, 0.001, 0.011, "pp", "maior"),
+    (0.004, 0.001, 0.007, "fração", "maior"),           # o limiar de 0,5 pp não vale para fração
+    (0.010, 0.000, 0.020, "pp", "não se distinguiu"),   # IC tocando o zero
+])
+def test_reading_follows_the_decision_table(diff, low, high, unit, expect) -> None:
+    assert _load().reading(diff, low, high, unit) == expect
+
+
+def test_single_seed_main_end_to_end(run, tmp_path) -> None:
+    mod = _load()
+    one, out = _one_seed(run, tmp_path), tmp_path / "out"
+    mod.main(["--run-dir", str(one), "--uma-semente", "--out-dir", str(out),
+              "--fm-dfull", str(_fm_json(tmp_path / "fm.json"))])
+    md = (out / "comparisons.md").read_text()
+    assert "uma semente (descritivas, sem Holm)" in md and "IC 95%" in md
+    j = json.loads((out / "comparisons.json").read_text())
+    assert j["single_seed"] is True and j["provisional"] is False
+    with open(out / "comparisons.csv", encoding="utf-8") as f:
+        assert {r["status"] for r in csv.DictReader(f)} == {"descritiva", "ok"}
+
+
+def test_single_seed_flag_refuses_several_seeds(run, tmp_path) -> None:
+    with pytest.raises(SystemExit):
+        _load().main(["--run-dir", str(run), "--uma-semente", "--out-dir", str(tmp_path)])

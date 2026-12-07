@@ -20,6 +20,12 @@ Uma comparação ainda sem dados entra no Holm com p = 1. Isso só aumenta os p 
 todas as sementes (desvio zero) não tem t nem p: fica ``degenerada`` e também entra com p = 1. O
 intervalo de 95% vem do bootstrap dos clipes de teste, sobre as médias das sementes.
 
+Com ``--uma-semente`` (campanha de uma semente só), não há t nem Holm: cada comparação dá a
+diferença, o IC do bootstrap dos clipes e o status ``descritiva``. A coluna ``reading`` aplica a
+regra da tabela de decisão do artigo: a diferença só se distingue se o IC não cruzar o zero e, em
+pp, se for maior que 0,5 pp. A Fm-F-DFULL continua com o t dos 10 modelos, sem ajuste. A fração
+recuperada de B e C ganha o IC do bootstrap dos clipes.
+
 Uso:
     python scripts/pseudolabels/compare_arms.py --run-dir runs/<run> \\
         --fm-dfull runs/fm_dfull/fm_dfull.json \\
@@ -57,9 +63,10 @@ N_COMPARISONS = 8
 ALPHA = 0.05
 UNSTABLE_GAP = 0.01  # F − A abaixo de 1 pp numa semente: a fração dela explode
 UNSTABLE_SHARE = 0.25  # ou abaixo de ¼ da mediana das sementes no mesmo L: ela domina a média
+TIE_PP = 0.005  # uma semente: diferença de até 0,5 pp não se distingue (tabela de decisão)
 FULL_ARMS = ("F", "F2x", "Fp")
 COLUMNS = ["id", "comparison", "pairing", "n", "unit", "mean_diff", "t", "p",
-           "p_holm", "significant", "ci_low", "ci_high", "status"]
+           "p_holm", "significant", "ci_low", "ci_high", "status", "reading"]
 
 
 @dataclass
@@ -145,7 +152,47 @@ def _row(cid, label, pairing, unit, n, t=None, ci=None, status="ok") -> dict:
     return {"id": cid, "comparison": label, "pairing": pairing, "n": n,
             "unit": unit, "mean_diff": t.mean_diff if t else None, "t": tt, "p": p,
             "ci_low": ci.low if ci else None, "ci_high": ci.high if ci else None,
-            "status": status}
+            "status": status, "reading": None}
+
+
+def reading(diff: float, low: float, high: float, unit: str) -> str:
+    """Leitura de uma semente: ``maior``, ``menor`` ou ``não se distinguiu``.
+
+    Não se distingue se o IC contém o zero ou, em pp, se a diferença não passa de ``TIE_PP``.
+    """
+    if low <= 0 <= high or (unit == "pp" and abs(diff) <= TIE_PP):
+        return "não se distinguiu"
+    return "maior" if diff > 0 else "menor"
+
+
+def _single_row(cid, label, unit, diff, ci, status="descritiva") -> dict:
+    row = _row(cid, label, "clipe", unit, 1, ci=ci, status=status)
+    row["mean_diff"] = float(diff)
+    row["reading"] = reading(row["mean_diff"], ci.low, ci.high, unit)
+    return row
+
+
+def compare_single(cid, label, x, y) -> dict:
+    """``x − y`` no PCK@0,2 com uma semente: a diferença e o IC do bootstrap dos clipes."""
+    seeds = _common(x, y)
+    if not seeds:
+        return _row(cid, label, "clipe", "pp", 0, status="faltando")
+    s = seeds[0]
+    diff = x[s].summary["pck_02"] - y[s].summary["pck_02"]
+    return _single_row(cid, label, "pp", diff, bootstrap_clips(x[s].per_clip, y[s].per_clip))
+
+
+def compare_fraction_single(cid, label, c50, a50, c150, a150, f) -> dict:
+    """Fração recuperada com o L menor menos a com o L maior, numa semente, com o IC dos clipes."""
+    arms = (c50, a50, c150, a150, f)
+    seeds = _common(*arms)
+    if not seeds:
+        return _row(cid, label, "clipe", "fração", 0, status="faltando")
+    s = seeds[0]
+    diff = _fraction_gap(*(x[s].summary["pck_02"] for x in arms))
+    ci = bootstrap_statistic([x[s].per_clip for x in arms], _fraction_gap)
+    unstable = any(_unstable(_pck(f, seeds) - _pck(a, seeds)) for a in (a50, a150))
+    return _single_row(cid, label, "fração", diff, ci, "instável" if unstable else "descritiva")
 
 
 def compare_pair(cid, label, x, y, same_seeds: bool = True) -> dict:
@@ -210,27 +257,47 @@ def from_test_time_mode(cid, label, path: Path | None) -> dict:
 
 
 def build_comparisons(arms: dict[str, dict[int, ArmRun]], fm_dfull: Path | None,
-                      fp_reference: str = "F", budgets: tuple[int, int] = (50, 150)) -> list[dict]:
-    """As 8 comparações, com Holm. ``budgets`` = (L menor, L maior)."""
+                      fp_reference: str = "F", budgets: tuple[int, int] = (50, 150),
+                      single: bool = False) -> list[dict]:
+    """As 8 comparações, com Holm. ``budgets`` = (L menor, L maior).
+
+    Com ``single`` (uma semente), as comparações são descritivas e não há Holm.
+    """
     lo, hi = budgets
+    pair = compare_single if single else compare_pair
+    frac = compare_fraction_single if single else compare_fraction
+    fp_kw = {} if single else {"same_seeds": False}
     rows = [
-        compare_pair(f"B-A-L{b}", f"B contra A, L={b}", arms[f"B-L{b}"], arms[f"A-L{b}"])
+        pair(f"B-A-L{b}", f"B contra A, L={b}", arms[f"B-L{b}"], arms[f"A-L{b}"])
         for b in (lo, hi)
     ] + [
-        compare_pair(f"C-B-L{b}", f"C contra B, L={b}", arms[f"C-L{b}"], arms[f"B-L{b}"])
+        pair(f"C-B-L{b}", f"C contra B, L={b}", arms[f"C-L{b}"], arms[f"B-L{b}"])
         for b in (lo, hi)
     ] + [
-        compare_fraction(f"frac-C-L{lo}-L{hi}", f"fração recuperada do C, L={lo} contra L={hi}",
-                         arms[f"C-L{lo}"], arms[f"A-L{lo}"], arms[f"C-L{hi}"],
-                         arms[f"A-L{hi}"], arms["F"]),
+        frac(f"frac-C-L{lo}-L{hi}", f"fração recuperada do C, L={lo} contra L={hi}",
+             arms[f"C-L{lo}"], arms[f"A-L{lo}"], arms[f"C-L{hi}"], arms[f"A-L{hi}"], arms["F"]),
         from_test_time_mode("Fm-F-DFULL", "moda contra espelhamento, 10 modelos do artigo",
                             fm_dfull),
-        compare_pair("Fm-F", "moda contra espelhamento, F retreinado", arms["Fm"], arms["F"]),
-        compare_pair(f"Fp-{fp_reference}", f"Fp contra {fp_reference}", arms["Fp"],
-                     arms[fp_reference], same_seeds=False),
+        pair("Fm-F", "moda contra espelhamento, F retreinado", arms["Fm"], arms["F"]),
+        pair(f"Fp-{fp_reference}", f"Fp contra {fp_reference}", arms["Fp"],
+             arms[fp_reference], **fp_kw),
     ]
-    apply_holm(rows)
+    if single:
+        apply_unadjusted(rows)
+    else:
+        apply_holm(rows)
     return rows
+
+
+def apply_unadjusted(rows: list[dict]) -> None:
+    """Uma semente: sem Holm. Só a Fm-F-DFULL (10 modelos) tem p, julgado sem ajuste."""
+    for r in rows:
+        ok = r["p"] is not None and bool(np.isfinite(r["p"]))
+        r["p_holm"] = None
+        r["significant"] = bool(r["p"] < ALPHA) if ok else None
+        if ok:  # a leitura também diz o sentido, como nas descritivas
+            r["reading"] = ("maior" if r["mean_diff"] > 0 else "menor") if r["significant"] \
+                else "não se distinguiu"
 
 
 def apply_holm(rows: list[dict]) -> None:
@@ -270,10 +337,17 @@ def fraction_table(arms: dict[str, dict[int, ArmRun]], budgets: list[int]) -> li
             if not seeds:
                 continue
             fr = recovered_fraction(_pck(x, seeds), _pck(a, seeds), _pck(f, seeds))
-            out.append({"arm": arm, "budget": b, "n_seeds": len(seeds),
-                        "mean": float(fr.mean()),
-                        "sd": float(fr.std(ddof=1)) if len(fr) > 1 else 0.0,
-                        "per_seed": {str(s): float(v) for s, v in zip(seeds, fr)}})
+            row = {"arm": arm, "budget": b, "n_seeds": len(seeds),
+                   "mean": float(fr.mean()),
+                   "sd": float(fr.std(ddof=1)) if len(fr) > 1 else 0.0,
+                   "per_seed": {str(s): float(v) for s, v in zip(seeds, fr)},
+                   "ci_low": None, "ci_high": None}
+            if len(seeds) == 1:  # uma semente: o IC vem dos clipes
+                s = seeds[0]
+                ci = bootstrap_statistic([x[s].per_clip, a[s].per_clip, f[s].per_clip],
+                                         recovered_fraction)
+                row["ci_low"], row["ci_high"] = ci.low, ci.high
+            out.append(row)
     return out
 
 
@@ -289,7 +363,7 @@ def _num(v, spec: str) -> str:
     return "—" if v is None else format(v, spec)
 
 
-def write_outputs(rows, arm_rows, frac_rows, out_dir: Path) -> list[Path]:
+def write_outputs(rows, arm_rows, frac_rows, out_dir: Path, single: bool = False) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = [out_dir / f"comparisons.{ext}" for ext in ("csv", "md", "json")]
     with open(paths[0], "w", newline="", encoding="utf-8") as f:
@@ -323,8 +397,33 @@ def write_outputs(rows, arm_rows, frac_rows, out_dir: Path) -> list[Path]:
         p, d, e = r["pck_02"], r["pck_diag_01"], r["mpjpe_px"]
         lines.append(f"| {r['arm']} | {r['n_seeds']} | {100 * p[0]:.2f} ± {100 * p[1]:.2f} | "
                      f"{100 * d[0]:.2f} ± {100 * d[1]:.2f} | {e[0]:.2f} ± {e[1]:.2f} |")
-    lines += ["", "## Fração recuperada de A até F (sem teste)", "",
-              "| braço | L | sementes | fração | por semente |", "|---|---|---|---|---|"]
+    lines += ["", "## Fração recuperada de A até F (sem teste)", ""]
+    if single:
+        lines += ["| braço | L | fração | IC 95% (bootstrap dos clipes) |", "|---|---|---|---|"]
+        for r in frac_rows:
+            ci = (f"[{r['ci_low']:.3f}; {r['ci_high']:.3f}]" if r["ci_low"] is not None
+                  else "—")
+            lines.append(f"| {r['arm']} | {r['budget']} | {r['mean']:.3f} | {ci} |")
+        lines += ["", "## As 8 comparações, uma semente (descritivas, sem Holm)", "",
+                  f"Leitura: o IC não cruza o zero e, em pp, |Δ| > {100 * TIE_PP:.1f} pp. "
+                  "A Fm-F-DFULL tem o t dos 10 modelos, sem ajuste.", "",
+                  "| id | comparação | Δ | IC 95% (bootstrap dos clipes) | p | leitura | "
+                  "status |", "|---|---|---|---|---|---|---|"]
+        for r in rows:
+            u = r["unit"]
+            ci = (f"[{_fmt(r['ci_low'], u)}; {_fmt(r['ci_high'], u)}]"
+                  if r["ci_low"] is not None else "—")
+            read = r["reading"] or ("sim" if r["significant"] else
+                                    "—" if r["significant"] is None else "não")
+            lines.append(f"| {r['id']} | {r['comparison']} | {_fmt(r['mean_diff'], u)} {u} | "
+                         f"{ci} | {_num(r['p'], '.4g')} | {read} | {r['status']} |")
+        lines.append("")
+        paths[1].write_text("\n".join(lines), encoding="utf-8")
+        paths[2].write_text(json.dumps({"provisional": provisional, "single_seed": True,
+                                        "comparisons": rows, "arms": arm_rows,
+                                        "recovered_fraction": frac_rows}, indent=2),
+                            encoding="utf-8")
+        return paths
     for r in frac_rows:
         per_seed = "; ".join(f"{s}: {v:.2f}" for s, v in r["per_seed"].items())
         lines.append(f"| {r['arm']} | {r['budget']} | {r['n_seeds']} | "
@@ -360,13 +459,18 @@ def main(argv: list[str] | None = None) -> None:
                    help="Referência do Fp: F, ou o F2x se o piloto pedir")
     p.add_argument("--out-dir", type=Path,
                    default=Path("docs/experiments/pseudolabels/comparacao"))
+    p.add_argument("--uma-semente", action="store_true",
+                   help="Campanha de uma semente: comparações descritivas, sem t nem Holm")
     args = p.parse_args(argv)
 
     seeds = args.seeds or _seed_dirs(args.run_dir)
+    if args.uma_semente and len(seeds) != 1:
+        p.error(f"--uma-semente pede exatamente uma semente; achou {seeds} (use --seeds)")
     arms = load_all(args.run_dir, seeds, args.budgets)
-    rows = build_comparisons(arms, args.fm_dfull, args.fp_reference, tuple(args.budgets))
+    rows = build_comparisons(arms, args.fm_dfull, args.fp_reference, tuple(args.budgets),
+                             single=args.uma_semente)
     paths = write_outputs(rows, arm_table(arms), fraction_table(arms, args.budgets),
-                          args.out_dir)
+                          args.out_dir, single=args.uma_semente)
     for path in paths:
         print(f"→ {path}")
     print(paths[1].read_text(encoding="utf-8"))

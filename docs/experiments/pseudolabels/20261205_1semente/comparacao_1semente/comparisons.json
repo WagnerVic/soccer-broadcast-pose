@@ -1,0 +1,346 @@
+{
+  "provisional": false,
+  "single_seed": true,
+  "comparisons": [
+    {
+      "id": "B-A-L50",
+      "comparison": "B contra A, L=50",
+      "pairing": "clipe",
+      "n": 1,
+      "unit": "pp",
+      "mean_diff": 0.020441176470588296,
+      "t": null,
+      "p": null,
+      "ci_low": 0.0005147058823529466,
+      "ci_high": 0.03970588235294118,
+      "status": "descritiva",
+      "reading": "maior",
+      "p_holm": null,
+      "significant": null
+    },
+    {
+      "id": "B-A-L150",
+      "comparison": "B contra A, L=150",
+      "pairing": "clipe",
+      "n": 1,
+      "unit": "pp",
+      "mean_diff": 0.0022794117647059187,
+      "t": null,
+      "p": null,
+      "ci_low": -0.014485294117647046,
+      "ci_high": 0.016985294117647067,
+      "status": "descritiva",
+      "reading": "n\u00e3o se distinguiu",
+      "p_holm": null,
+      "significant": null
+    },
+    {
+      "id": "C-B-L50",
+      "comparison": "C contra B, L=50",
+      "pairing": "clipe",
+      "n": 1,
+      "unit": "pp",
+      "mean_diff": 0.006911764705882284,
+      "t": null,
+      "p": null,
+      "ci_low": 0.0024999999999999974,
+      "ci_high": 0.011397058823529404,
+      "status": "descritiva",
+      "reading": "maior",
+      "p_holm": null,
+      "significant": null
+    },
+    {
+      "id": "C-B-L150",
+      "comparison": "C contra B, L=150",
+      "pairing": "clipe",
+      "n": 1,
+      "unit": "pp",
+      "mean_diff": 0.009191176470588203,
+      "t": null,
+      "p": null,
+      "ci_low": 0.003897058823529405,
+      "ci_high": 0.014558823529411753,
+      "status": "descritiva",
+      "reading": "maior",
+      "p_holm": null,
+      "significant": null
+    },
+    {
+      "id": "frac-C-L50-L150",
+      "comparison": "fra\u00e7\u00e3o recuperada do C, L=50 contra L=150",
+      "pairing": "clipe",
+      "n": 1,
+      "unit": "fra\u00e7\u00e3o",
+      "mean_diff": 0.04351707727959067,
+      "t": null,
+      "p": null,
+      "ci_low": -0.07275759459547979,
+      "ci_high": 0.17469909802043238,
+      "status": "descritiva",
+      "reading": "n\u00e3o se distinguiu",
+      "p_holm": null,
+      "significant": null
+    },
+    {
+      "id": "Fm-F-DFULL",
+      "comparison": "moda contra espelhamento, 10 modelos do artigo",
+      "pairing": "modelo",
+      "n": 10,
+      "unit": "pp",
+      "mean_diff": -0.0026397058823529494,
+      "t": -4.962079986150774,
+      "p": 0.0007783018335457298,
+      "ci_low": -0.00833823529411763,
+      "ci_high": 0.002389889705882334,
+      "status": "ok",
+      "reading": "menor",
+      "p_holm": null,
+      "significant": true
+    },
+    {
+      "id": "Fm-F",
+      "comparison": "moda contra espelhamento, F retreinado",
+      "pairing": "clipe",
+      "n": 1,
+      "unit": "pp",
+      "mean_diff": -0.0014705882352941124,
+      "t": null,
+      "p": null,
+      "ci_low": -0.007573529411764696,
+      "ci_high": 0.004411764705882372,
+      "status": "descritiva",
+      "reading": "n\u00e3o se distinguiu",
+      "p_holm": null,
+      "significant": null
+    },
+    {
+      "id": "Fp-F2x",
+      "comparison": "Fp contra F2x",
+      "pairing": "clipe",
+      "n": 1,
+      "unit": "pp",
+      "mean_diff": -0.0026470588235294468,
+      "t": null,
+      "p": null,
+      "ci_low": -0.007720588235294127,
+      "ci_high": 0.0024999999999999857,
+      "status": "descritiva",
+      "reading": "n\u00e3o se distinguiu",
+      "p_holm": null,
+      "significant": null
+    }
+  ],
+  "arms": [
+    {
+      "arm": "A-L50",
+      "n_seeds": 1,
+      "pck_02": [
+        0.5271323529411764,
+        0.0
+      ],
+      "pck_diag_01": [
+        0.5457352941176471,
+        0.0
+      ],
+      "mpjpe_px": [
+        4.730165481567383,
+        0.0
+      ]
+    },
+    {
+      "arm": "B-L50",
+      "n_seeds": 1,
+      "pck_02": [
+        0.5475735294117647,
+        0.0
+      ],
+      "pck_diag_01": [
+        0.5690441176470589,
+        0.0
+      ],
+      "mpjpe_px": [
+        4.432708740234375,
+        0.0
+      ]
+    },
+    {
+      "arm": "C-L50",
+      "n_seeds": 1,
+      "pck_02": [
+        0.554485294117647,
+        0.0
+      ],
+      "pck_diag_01": [
+        0.5763970588235294,
+        0.0
+      ],
+      "mpjpe_px": [
+        4.46482515335083,
+        0.0
+      ]
+    },
+    {
+      "arm": "A-L150",
+      "n_seeds": 1,
+      "pck_02": [
+        0.5925735294117647,
+        0.0
+      ],
+      "pck_diag_01": [
+        0.6178676470588236,
+        0.0
+      ],
+      "mpjpe_px": [
+        3.8869211673736572,
+        0.0
+      ]
+    },
+    {
+      "arm": "B-L150",
+      "n_seeds": 1,
+      "pck_02": [
+        0.5948529411764706,
+        0.0
+      ],
+      "pck_diag_01": [
+        0.6189705882352942,
+        0.0
+      ],
+      "mpjpe_px": [
+        4.017573833465576,
+        0.0
+      ]
+    },
+    {
+      "arm": "C-L150",
+      "n_seeds": 1,
+      "pck_02": [
+        0.6040441176470588,
+        0.0
+      ],
+      "pck_diag_01": [
+        0.6266176470588235,
+        0.0
+      ],
+      "mpjpe_px": [
+        3.98939847946167,
+        0.0
+      ]
+    },
+    {
+      "arm": "F",
+      "n_seeds": 1,
+      "pck_02": [
+        0.6703676470588236,
+        0.0
+      ],
+      "pck_diag_01": [
+        0.6990441176470589,
+        0.0
+      ],
+      "mpjpe_px": [
+        3.109586715698242,
+        0.0
+      ]
+    },
+    {
+      "arm": "F2x",
+      "n_seeds": 1,
+      "pck_02": [
+        0.6899264705882353,
+        0.0
+      ],
+      "pck_diag_01": [
+        0.7178676470588236,
+        0.0
+      ],
+      "mpjpe_px": [
+        2.9196102619171143,
+        0.0
+      ]
+    },
+    {
+      "arm": "Fp",
+      "n_seeds": 1,
+      "pck_02": [
+        0.6872794117647059,
+        0.0
+      ],
+      "pck_diag_01": [
+        0.7136029411764706,
+        0.0
+      ],
+      "mpjpe_px": [
+        2.9670162200927734,
+        0.0
+      ]
+    },
+    {
+      "arm": "Fm",
+      "n_seeds": 1,
+      "pck_02": [
+        0.6688970588235295,
+        0.0
+      ],
+      "pck_diag_01": [
+        0.6961764705882353,
+        0.0
+      ],
+      "mpjpe_px": [
+        3.2532267570495605,
+        0.0
+      ]
+    }
+  ],
+  "recovered_fraction": [
+    {
+      "arm": "B",
+      "budget": 50,
+      "n_seeds": 1,
+      "mean": 0.14271047227926115,
+      "sd": 0.0,
+      "per_seed": {
+        "1": 0.14271047227926115
+      },
+      "ci_low": 0.00371405448879963,
+      "ci_high": 0.25701133332155585
+    },
+    {
+      "arm": "C",
+      "budget": 50,
+      "n_seeds": 1,
+      "mean": 0.19096509240246393,
+      "sd": 0.0,
+      "per_seed": {
+        "1": 0.19096509240246393
+      },
+      "ci_low": 0.044387166998406946,
+      "ci_high": 0.3101500425714102
+    },
+    {
+      "arm": "B",
+      "budget": 150,
+      "n_seeds": 1,
+      "mean": 0.02930056710775091,
+      "sd": 0.0,
+      "per_seed": {
+        "1": 0.02930056710775091
+      },
+      "ci_low": -0.19642105781626765,
+      "ci_high": 0.20689655172413715
+    },
+    {
+      "arm": "C",
+      "budget": 150,
+      "n_seeds": 1,
+      "mean": 0.14744801512287325,
+      "sd": 0.0,
+      "per_seed": {
+        "1": 0.14744801512287325
+      },
+      "ci_low": -0.08844864268839601,
+      "ci_high": 0.33774316353704514
+    }
+  ]
+}

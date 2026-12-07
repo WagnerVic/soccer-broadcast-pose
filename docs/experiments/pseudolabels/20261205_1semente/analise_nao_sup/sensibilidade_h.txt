@@ -1,0 +1,12 @@
+# Sensibilidade da moda à largura do núcleo, sem seleção, no pool (A, semente 1).
+# Calculado em 06/12 no Mac com pose_mode(views, bandwidth=h); h = 2 é o da regra e reproduz posicao.md.
+L = 50 (2950 recortes)
+  h = 1 px: PCK@0,2 52.26%, erro médio 4.97, mediano 2.61
+  h = 2 px: PCK@0,2 52.47%, erro médio 4.90, mediano 2.61
+  h = 3 px: PCK@0,2 52.12%, erro médio 4.88, mediano 2.64
+  h = 4 px: PCK@0,2 51.57%, erro médio 4.90, mediano 2.68
+L = 150 (2850 recortes)
+  h = 1 px: PCK@0,2 59.34%, erro médio 4.12, mediano 2.15
+  h = 2 px: PCK@0,2 59.81%, erro médio 4.04, mediano 2.14
+  h = 3 px: PCK@0,2 59.47%, erro médio 4.02, mediano 2.16
+  h = 4 px: PCK@0,2 59.02%, erro médio 4.01, mediano 2.19

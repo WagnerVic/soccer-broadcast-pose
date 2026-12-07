@@ -1,0 +1,16 @@
+{
+  "pair_by": "model",
+  "paired_t": {
+    "mean_diff": -0.0026397058823529494,
+    "t": -4.962079986150774,
+    "p": 0.0007783018335457298,
+    "n": 10
+  },
+  "bootstrap": {
+    "mean_diff": -0.0026397058823529494,
+    "low": -0.00833823529411763,
+    "high": 0.002389889705882334,
+    "n_clips": 40
+  },
+  "_origem": "remontado de comparacao/comparisons.json (linha Fm-F-DFULL); o fm_dfull.json original n\u00e3o veio do Drive"
+}

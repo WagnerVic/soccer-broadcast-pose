@@ -1,0 +1,9 @@
+id,comparison,pairing,n,unit,mean_diff,t,p,p_holm,significant,ci_low,ci_high,status,reading
+B-A-L50,"B contra A, L=50",clipe,1,pp,0.020441176470588296,,,,,0.0005147058823529466,0.03970588235294118,descritiva,maior
+B-A-L150,"B contra A, L=150",clipe,1,pp,0.0022794117647059187,,,,,-0.014485294117647046,0.016985294117647067,descritiva,não se distinguiu
+C-B-L50,"C contra B, L=50",clipe,1,pp,0.006911764705882284,,,,,0.0024999999999999974,0.011397058823529404,descritiva,maior
+C-B-L150,"C contra B, L=150",clipe,1,pp,0.009191176470588203,,,,,0.003897058823529405,0.014558823529411753,descritiva,maior
+frac-C-L50-L150,"fração recuperada do C, L=50 contra L=150",clipe,1,fração,0.04351707727959067,,,,,-0.07275759459547979,0.17469909802043238,descritiva,não se distinguiu
+Fm-F-DFULL,"moda contra espelhamento, 10 modelos do artigo",modelo,10,pp,-0.0026397058823529494,-4.962079986150774,0.0007783018335457298,,True,-0.00833823529411763,0.002389889705882334,ok,menor
+Fm-F,"moda contra espelhamento, F retreinado",clipe,1,pp,-0.0014705882352941124,,,,,-0.007573529411764696,0.004411764705882372,descritiva,não se distinguiu
+Fp-F2x,Fp contra F2x,clipe,1,pp,-0.0026470588235294468,,,,,-0.007720588235294127,0.0024999999999999857,descritiva,não se distinguiu

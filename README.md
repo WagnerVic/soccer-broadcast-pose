@@ -5,7 +5,8 @@
 > gabarito e escolhem os pseudo-rótulos para treinar com poucos rótulos. A moda das doze predições supera a predição
 > original em **4,7 a 5,7 pp de PCK@0,2**, e a regra proposta eleva a precisão dos pseudo-rótulos em **9 a 10 pp**.
 
-**Autor:** Wagner Victor Alves de Menezes
+**Autores:** Wagner Victor Alves de Menezes · Victor Gabriel Ribeiro Jácome
+**Orientador:** Lucas Araújo Pereira
 Bacharelado em Inteligência Artificial, Instituto de Informática, **Universidade Federal de Goiás (UFG)**
 Disciplina: **Aprendizado de Máquina Não Supervisionado (INF0425), 2026/2**
 
@@ -13,7 +14,8 @@ Disciplina: **Aprendizado de Máquina Não Supervisionado (INF0425), 2026/2**
 
 ## Para o professor: por onde começar
 
-1. **O artigo:** a entrega escrita (pergunta, técnicas, metodologia, resultados e conclusão).
+1. **O artigo:** [`docs/amns/artigo-amns.pdf`](docs/amns/artigo-amns.pdf), a entrega escrita (pergunta, técnicas,
+   metodologia, resultados e conclusão).
 2. **Este README:** o mapa do repositório, com o que cada arquivo implementa, onde estão os resultados e como
    reproduzir.
 

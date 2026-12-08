@@ -258,8 +258,9 @@ results/showcase/*
 
 # Relatórios em formatos gerados (versionar só o .md fonte; PDF/HTML são gerados sob demanda)
 docs/**/*.pdf
-# exceção: o artigo de AMNS entregue ao professor
+# exceção: o artigo e os slides de AMNS entregues ao professor
 !docs/amns/artigo-amns.pdf
+!docs/amns/slides-amns.pdf
 docs/**/*.html
 
 # Arquivos de referência

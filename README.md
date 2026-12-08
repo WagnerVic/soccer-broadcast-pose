@@ -5,9 +5,8 @@
 > gabarito e escolhem os pseudo-rótulos para treinar com poucos rótulos. A moda das doze predições supera a predição
 > original em **4,7 a 5,7 pp de PCK@0,2**, e a regra proposta eleva a precisão dos pseudo-rótulos em **9 a 10 pp**.
 
-**Autores:** Wagner Victor Alves de Menezes · Victor Gabriel Ribeiro Jácome
-**Orientador:** Lucas Araújo Pereira
-Bacharelado em Inteligência Artificial, Instituto de Informática, **Universidade Federal de Goiás (UFG)**
+**Wagner Victor Alves de Menezes, Victor Gabriel Ribeiro Jácome, Lucas Araújo Pereira**\
+Instituto de Informática, Universidade Federal de Goiás · Goiânia, GO, Brasil\
 Disciplina: **Aprendizado de Máquina Não Supervisionado (INF0425), 2026/2**
 
 ---
@@ -16,7 +15,8 @@ Disciplina: **Aprendizado de Máquina Não Supervisionado (INF0425), 2026/2**
 
 1. **O artigo:** [`docs/amns/artigo-amns.pdf`](docs/amns/artigo-amns.pdf), a entrega escrita (pergunta, técnicas,
    metodologia, resultados e conclusão).
-2. **Este README:** o mapa do repositório, com o que cada arquivo implementa, onde estão os resultados e como
+2. **Os slides:** [`docs/amns/slides-amns.pdf`](docs/amns/slides-amns.pdf), a apresentação do trabalho.
+3. **Este README:** o mapa do repositório, com o que cada arquivo implementa, onde estão os resultados e como
    reproduzir.
 
 Esta branch (`feat/pseudo-labels`) é a do trabalho. A `main` guarda o projeto do artigo do WVC 2026, que é o ponto de
